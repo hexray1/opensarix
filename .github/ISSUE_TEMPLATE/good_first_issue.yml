@@ -1,0 +1,133 @@
+name: Good first issue
+description: Propose a small, well-scoped task that a first-time contributor can pick up
+title: "[Good first issue]: "
+labels: ["good first issue", "help wanted"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Swagat hai!** Ye template ek chhota, saaf kaam define karne ke liye
+        hai jo pehli baar contribute karne wala aaram se utha sake.
+        English, Hindi, ya Hinglish — jo aaramdayak ho, wahi likho.
+
+        Achha good-first-issue chhota hota hai, ek hi jagah chhoota hai, aur
+        uske "ho gaya" ka matlab pehle se saaf hota hai. Setup aur PR ke
+        kadam [CONTRIBUTING.md](https://github.com/hexray1/opensarix/blob/main/CONTRIBUTING.md)
+        me hain — 5 minute ka setup hai, koi `pip install` nahi.
+
+        **Security vulnerability ke liye ye template nahi hai.** Public issue
+        mat kholo; [SECURITY.md](https://github.com/hexray1/opensarix/blob/main/SECURITY.md)
+        follow karo. Secrets ya personal data kabhi mat chipkao.
+  - type: checkboxes
+    id: prechecks
+    attributes:
+      label: Pehle ye check kar lo / Before you submit
+      options:
+        - label: Maine maujooda issues search kiye aur ye kaam pehle se khula nahi hai.
+          required: true
+        - label: Ye kaam chhota hai — ek naye contributor ke liye kuch ghanto se zyada ka nahi.
+          required: true
+        - label: Isme safety layer (policy, audit, kill switch, sandbox) kamzor karna, approval tier bypass, ya nayi dependency shamil nahi hai.
+          required: true
+        - label: Isme koi secret, API key, ya personal data nahi hai.
+          required: true
+  - type: textarea
+    id: task
+    attributes:
+      label: Kaam kya hai? / The task
+      description: Ek-do line me saaf batao kya karna hai. Chhota aur specific rakho.
+      placeholder: "Example: docs/GETTING-STARTED.md me Windows ke liye `python` wala note jodo, jahan `python3` likha hai."
+    validations:
+      required: true
+  - type: textarea
+    id: why-beginner-friendly
+    attributes:
+      label: Ye pehle contribution ke liye kyun sahi hai?
+      description: Kyun ye kaam naye contributor ke liye aasan hai — kam context, ek file, saaf result, waghera.
+      placeholder: "Example: Sirf ek docs file badalni hai, code chhoona nahi hai, aur result aankh se dikh jayega."
+    validations:
+      required: true
+  - type: textarea
+    id: files
+    attributes:
+      label: Kaunsi files chhooni hain?
+      description: File ke naam/path likho taaki naya contributor bhatke nahi. Pakka na ho to sabse kareebi jagah likho.
+      placeholder: |
+        - docs/GETTING-STARTED.md
+        - (test badle to) tests/test_policy.py
+    validations:
+      required: true
+  - type: textarea
+    id: hints
+    attributes:
+      label: Hints / shuruaat kahan se karein
+      description: Kadam, sambandhit example, ya woh jagah jahan dekhne se kaam samajh aayega. Poora hal likhna zaroori nahi — raasta dikhana kaafi hai.
+      placeholder: |
+        1. CONTRIBUTING.md ka "5-minute setup" padho.
+        2. Upar wali file me woh section dhundho jahan ...
+        3. skills/files/SKILL.md jaisa maujooda example dekh lo.
+    validations:
+      required: false
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: '"Ho gaya" kab manenge? / Acceptance criteria'
+      description: Check karne layak shartein likho — PR review karne wala inhi se faisla karega.
+      placeholder: |
+        - [ ] Upar wala badlav ho gaya hai
+        - [ ] Koi purana behaviour toota nahi
+        - [ ] Docs/README ki baat sachhi hai (stub hai to stub likha hai)
+    validations:
+      required: true
+  - type: input
+    id: test-command
+    attributes:
+      label: Kaunsa test chalakar verify karein?
+      description: Exact command likho. Tests offline chalne chahiye, asli API key kabhi nahi.
+      placeholder: "python3 -m unittest tests.test_policy -v"
+    validations:
+      required: false
+  - type: textarea
+    id: out-of-scope
+    attributes:
+      label: Is kaam me kya shamil NAHI hai?
+      description: Seema saaf rakho taaki chhota kaam bada na ban jaye.
+      placeholder: "Example: Poora docs dobara likhna isme shamil nahi — sirf upar wala section."
+    validations:
+      required: false
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      description: Sabse kareebi area chuno. Pakka na ho to "Not sure".
+      options:
+        - Documentation
+        - Tests
+        - Examples
+        - Skill / playbook
+        - CLI / operator loop
+        - Intent parsing (Hindi / Hinglish / English)
+        - Browser extraction
+        - Voice / OCR
+        - MCP server / skills
+        - Desktop / Android companion
+        - Other / not sure
+    validations:
+      required: true
+  - type: dropdown
+    id: who-works
+    attributes:
+      label: Ye kaam kaun karega?
+      options:
+        - Main khud ye kaam lena chahta/chahti hoon (assign kar do)
+        - Main sirf propose kar raha/rahi hoon — koi bhi utha sakta hai
+        - Pakka nahi — maintainer tay kare
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Kuch aur?
+      description: Links, sambandhit issues, ya koi aur baat. Hindi / Hinglish / English — sab chalega.
+    validations:
+      required: false
