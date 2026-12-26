@@ -1,0 +1,109 @@
+name: Feature request
+description: Suggest a new capability or improvement for Sarix
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the idea. OpenSarix grows by honest, testable steps:
+        a clear problem and a smallest-useful version help more than a
+        big wish list.
+
+        Two ground rules from [CONTRIBUTING.md](https://github.com/hexray1/opensarix/blob/main/CONTRIBUTING.md):
+        the safety layer is never paywalled and never weakened silently,
+        and claims stay honest — no fake benchmarks, no "100% success".
+  - type: checkboxes
+    id: prechecks
+    attributes:
+      label: Before you submit
+      options:
+        - label: I searched existing issues and this is not already requested.
+          required: true
+        - label: This request does not ask Sarix to bypass an approval tier, the sandbox, the audit log, or the kill switch.
+          required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What are you trying to do, and where does Sarix fall short today? A real example helps.
+      placeholder: "Example: Every morning I rename and sort yesterday's downloads by hand because Sarix cannot ..."
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: What should Sarix do, step by step? Include the exact command or phrasing you would want to use, if you have one.
+      placeholder: "Example: `do \"kal ke downloads sort karo\"` shows a dry-run plan, asks for approval, then ..."
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives you considered
+      description: Workarounds you use today, or other designs you thought about and why they fall short.
+    validations:
+      required: false
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - CLI / operator loop
+        - Intent parsing (Hindi / Hinglish / English)
+        - Policy engine / approval tiers (Shield)
+        - Sandbox / file operator
+        - Audit log
+        - Kill switch
+        - Browser extraction
+        - Voice / OCR
+        - MCP server / skills
+        - Desktop / Android companion
+        - Documentation
+        - New skill / playbook
+        - Other / not sure
+    validations:
+      required: true
+  - type: dropdown
+    id: safety-tier
+    attributes:
+      label: Safety / approval impact
+      description: |
+        Sarix approval tiers: T0 read, T1 reversible write, T2 send,
+        T3 delete, T4 pay (never auto-approved), T5 secrets/audit/policy
+        tampering (blocked unconditionally). Which tier would this feature
+        touch? If unsure, say so — that is useful information too.
+      options:
+        - T0 — read only
+        - T1 — reversible write (rename, sandbox write, draft)
+        - T2 — send / post / publish (needs explicit approval)
+        - T3 — delete (needs explicit approval, trash folder)
+        - T4 — pay / spend (explicit approval every time)
+        - Touches policy, audit, kill switch, or sandbox confinement itself
+        - Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: smallest-version
+    attributes:
+      label: Smallest useful version
+      description: What is the minimum that would already help you? What could honestly wait for a later wave?
+    validations:
+      required: false
+  - type: checkboxes
+    id: contribution
+    attributes:
+      label: Contribution
+      options:
+        - label: I am willing to help implement or test this (see CONTRIBUTING.md; commits need a DCO sign-off).
+          required: false
+        - label: I can provide example tasks, phrasings, or test cases in Hindi / Hinglish / English.
+          required: false
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else?
+      description: Links, prior art, or context. Please do not paste secrets or personal data.
+    validations:
+      required: false
