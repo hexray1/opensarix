@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Brand: black #050505, acid lime #BFFF3C (assets/logo.svg). -->
+    <style name="Theme.SarixCompanion" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#050505</item>
+        <item name="android:statusBarColor">#050505</item>
+        <item name="android:navigationBarColor">#050505</item>
+        <item name="android:colorAccent">#BFFF3C</item>
+    </style>
+    <color name="ic_launcher_background">#050505</color>
+</resources>
