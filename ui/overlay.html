@@ -57,6 +57,19 @@
   }
   #killBtn.tripped{background:#2a0a08;color:var(--red);border-color:var(--red)}
   .hint{font-size:13px;color:var(--muted);line-height:1.5}
+  nav{display:flex;gap:18px;flex-wrap:wrap;margin-top:14px}
+  nav a{color:var(--muted);font-size:13px;letter-spacing:.14em;text-transform:uppercase;
+        text-decoration:none;border-bottom:1px solid transparent;padding-bottom:2px}
+  nav a:hover,nav a[aria-current]{color:var(--lime);border-color:var(--lime)}
+  #approvalCard{display:none;border:1px solid #ffb340;border-radius:16px;
+    padding:18px;margin-top:18px;background:#171106}
+  #approvalCard.show{display:block}
+  #approvalCard h2{color:#ffb340}
+  #approvalText{font-size:16px;line-height:1.55;margin:8px 0 4px;overflow-wrap:anywhere}
+  .approval-note{font-size:13px;color:var(--muted);line-height:1.55;margin:0 0 14px}
+  .approval-btns{display:flex;gap:10px;flex-wrap:wrap}
+  #approveBtn{background:var(--lime);border-color:var(--lime);color:#0a0f00}
+  #rejectBtn{color:var(--red);border-color:#4a1712}
   section{margin-top:44px}
   h2{font-size:12px;letter-spacing:.3em;text-transform:uppercase;color:var(--muted);
      font-weight:650;margin:0 0 6px}
@@ -103,6 +116,12 @@
     <div class="brand">Sarix</div>
     <div class="status" id="modeStatus">Mode · <b>checking server…</b></div>
   </header>
+  <nav aria-label="Sarix surfaces">
+    <a href="index.html">All surfaces</a>
+    <a href="overlay.html" aria-current="page">Overlay</a>
+    <a href="ghost-cursor.html">Ghost cursor</a>
+    <a href="companion.html">Companion</a>
+  </nav>
 
   <h1>Sarix —<br>Rule Every <span class="lime">Screen</span></h1>
   <p class="sub">Ek task bolo. Sarix plan karega, step by step chalega,
@@ -126,9 +145,20 @@
 
   <div class="controls">
     <button type="button" id="killBtn" aria-label="Kill switch — sab roko">■ Kill switch</button>
-    <span class="hint">Kill switch dabate hi replay rukega aur server ko
-      <code>POST /api/stop</code> bheja jayega.</span>
+    <span class="hint">Kill switch (ya <code>Esc</code>) dabate hi replay rukega
+      aur server ko <code>POST /api/stop</code> bheja jayega.</span>
   </div>
+
+  <section id="approvalCard" role="alertdialog" aria-labelledby="approvalTitle">
+    <h2 id="approvalTitle">Approval chahiye</h2>
+    <p id="approvalText"></p>
+    <p class="approval-note">Bhejna / delete / pay jaise step tumhari haan ke
+      bina aage nahi badhte. Reject karte hi replay wahin ruk jayega.</p>
+    <div class="approval-btns">
+      <button type="button" id="approveBtn">Approve</button>
+      <button type="button" id="rejectBtn">Reject</button>
+    </div>
+  </section>
 
   <section aria-live="polite">
     <h2>Replay timeline</h2>
@@ -157,8 +187,16 @@
   var timeline= document.getElementById("timeline");
   var summary = document.getElementById("summary");
   var emptyNote = document.getElementById("emptyNote");
+  var approvalCard = document.getElementById("approvalCard");
+  var approvalText = document.getElementById("approvalText");
+  var approveBtn = document.getElementById("approveBtn");
+  var rejectBtn = document.getElementById("rejectBtn");
+
+  /* Bhejna/delete/pay kabhi auto nahi — replay in step par ruk kar poochta hai. */
+  var APPROVAL_KINDS = {mail_send:true, file_delete:true, pay:true};
 
   var startAt = null, rafId = null, timeouts = [], killed = false, serverUp = null;
+  var runGen = 0, approvalResolve = null;
 
   function fmt(s){ return s.toFixed(1) + "s"; }
   function tick(){
@@ -199,6 +237,8 @@
      output:"3 line padhi gayi (demo)", ok:true, seconds:0.3},
     {kind:"mail_draft",  description:"Mail draft taiyaar karo — bhejna approval ke baad",
      output:"Draft bana, bheja nahi gaya (demo)", ok:true, seconds:0.5},
+    {kind:"mail_send",   description:"Mail bhejo — approval chahiye",
+     output:"Approval ke baad bheja gaya (demo)", ok:true, seconds:0.4},
     {kind:"noop",        description:"Verify: har step audit me likha gaya",
      output:"Replay complete (demo)", ok:true, seconds:0.2}
   ];
@@ -216,21 +256,52 @@
     return "";
   }
 
-  /* Steps ek-ek karke animation ke saath dikhao. */
+  function needsApproval(step){
+    return step.needs_approval === true || step.needsApproval === true ||
+           !!APPROVAL_KINDS[stepKind(step)];
+  }
+  function askApproval(step){
+    return new Promise(function(resolve){
+      approvalResolve = resolve;
+      approvalText.textContent = stepTitle(step) + "  (" + stepKind(step) + ")";
+      approvalCard.classList.add("show");
+      approveBtn.focus();
+    });
+  }
+  function settleApproval(approved){
+    approvalCard.classList.remove("show");
+    if(approvalResolve){ var r = approvalResolve; approvalResolve = null; r(approved); }
+  }
+  approveBtn.addEventListener("click", function(){ settleApproval(true); });
+  rejectBtn.addEventListener("click", function(){ settleApproval(false); });
+
+  function sleep(ms, gen){
+    return new Promise(function(resolve){
+      later(function(){ resolve(gen === runGen && !killed); }, ms);
+    });
+  }
+
+  /* Steps ek-ek karke dikhao; approval wala step ruk kar haan/na maangta hai.
+     done(null) = poora replay, done("rejected") = user ne roka. */
   function replay(steps, done){
     clearTimeouts();
+    settleApproval(false);
+    var gen = ++runGen;
     timeline.innerHTML = "";
     emptyNote.style.display = steps.length ? "none" : "";
-    if(!steps.length){ if(done) done(); return; }
-    steps.forEach(function(step, i){
-      later(function(){
-        if(killed) return;
+    if(!steps.length){ if(done) done(null); return; }
+    (async function(){
+      for(var i = 0; i < steps.length; i++){
+        var step = steps[i];
+        if(!await sleep(i === 0 ? 350 : 750, gen)) return;
         var prev = timeline.querySelector("li.run");
         if(prev){ prev.classList.remove("run"); prev.classList.add("done"); }
         var li = document.createElement("li");
         li.className = "run" + (step.ok === false ? " fail" : "");
-        var meta = [stepKind(step), step.output || step.error || ""]
-                     .filter(Boolean).join(" · ");
+        var meta = [stepKind(step),
+                    needsApproval(step) ? "approval chahiye" : "",
+                    step.output || step.error || ""]
+                     .filter(Boolean).join(" \u00b7 ");
         li.innerHTML =
           '<span class="dot"></span>' +
           '<span class="step-body">' +
@@ -242,16 +313,25 @@
           "</span>";
         timeline.appendChild(li);
         requestAnimationFrame(function(){ li.classList.add("show"); });
-        if(i === steps.length - 1){
-          later(function(){
-            if(killed) return;
-            li.classList.remove("run");
-            if(step.ok !== false) li.classList.add("done");
-            if(done) done();
-          }, 650);
+        if(needsApproval(step)){
+          setState("<b>Approval ka intezaar.</b><br>Card par haan ya na bolo.");
+          var approved = await askApproval(step);
+          if(gen !== runGen || killed) return;
+          if(!approved){
+            li.classList.remove("run"); li.classList.add("fail");
+            if(done) done("rejected");
+            return;
+          }
+          setState("<b>Approval mila.</b><br>Replay aage badh raha hai.");
         }
-      }, 350 + i * 750);
-    });
+        if(i === steps.length - 1){
+          if(!await sleep(650, gen)) return;
+          li.classList.remove("run");
+          if(step.ok !== false) li.classList.add("done");
+          if(done) done(null);
+        }
+      }
+    })();
   }
 
   function finish(ok, text, seconds){
@@ -266,7 +346,11 @@
     startTimer();
     setState("<b>Demo replay.</b><br>" + esc(task || "Sample task"));
     setSummary("");
-    replay(DEMO_STEPS, function(){
+    replay(DEMO_STEPS, function(result){
+      if(result === "rejected"){
+        finish(false, "Reject kiya gaya — mail nahi bheja gaya, replay wahin ruka. (demo)");
+        return;
+      }
       var total = DEMO_STEPS.reduce(function(a,s){ return a + s.seconds; }, 0);
       finish(true,
         "Demo replay khatam — ye sample tha, asli kaam nahi hua. " +
@@ -303,7 +387,13 @@
       var text = data.summary || data.error ||
                  (data.ok ? "Task complete." : "Task nahi hua — server ne wajah nahi di.");
       if(steps.length){
-        replay(steps, function(){ finish(!!data.ok, text, data.seconds); });
+        replay(steps, function(result){
+          if(result === "rejected"){
+            finish(false, "Reject kiya gaya — approval wala step replay me roka gaya.");
+            return;
+          }
+          finish(!!data.ok, text, data.seconds);
+        });
       } else {
         finish(!!data.ok, text, data.seconds);
       }
@@ -330,8 +420,14 @@
     runDemo(input.value.trim() || "Sample task: report file dhundho");
   });
 
+  document.addEventListener("keydown", function(ev){
+    if(ev.key === "Escape") killBtn.click();
+  });
+
   killBtn.addEventListener("click", function(){
     killed = true;
+    runGen++;
+    settleApproval(false);
     clearTimeouts();
     stopTimer();
     timerEl.classList.add("stopped");
