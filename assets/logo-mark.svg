@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+  <title id="title">OpenSarix</title>
+  <desc id="desc">Sovereign Screen Operator mark: an S inside a Q ring, a crown cut in negative space at the top, and a cursor arrow on the Q tail.</desc>
+  <!-- OpenSarix mark. Palette: black #050505, acid lime #BFFF3C, white #FFFFFF. -->
+  <rect width="512" height="512" rx="112" fill="#050505"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Q ring: open at the south-east, where the tail leaves -->
+    <path d="M393 335 A158 158 0 1 0 335 393" stroke="#BFFF3C" stroke-width="38" stroke-linecap="butt"/>
+    <!-- Q tail -->
+    <path d="M338 338 L398 398" stroke="#BFFF3C" stroke-width="38"/>
+    <!-- S -->
+    <path d="M312 200 C295 172 220 168 205 205 C192 238 225 252 256 262 C290 272 322 285 308 318 C295 350 215 352 198 320" stroke="#FFFFFF" stroke-width="36"/>
+  </g>
+  <!-- Crown: negative space cut through the top of the ring -->
+  <path d="M196 136 L196 70 L228 122 L256 62 L284 122 L316 70 L316 136 Z" fill="#050505"/>
+  <g fill="#BFFF3C">
+    <circle cx="196" cy="52" r="7"/>
+    <circle cx="256" cy="44" r="7"/>
+    <circle cx="316" cy="52" r="7"/>
+  </g>
+  <!-- Cursor arrow, riding the Q tail -->
+  <path d="M368 352 L368 452 L394 426 L410 462 L432 452 L416 418 L452 418 Z"
+        fill="#FFFFFF" stroke="#050505" stroke-width="10" stroke-linejoin="round"/>
+</svg>
