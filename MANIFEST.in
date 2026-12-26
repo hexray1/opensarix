@@ -1,0 +1,26 @@
+# Source distribution contents beyond the sarix package itself.
+# The wheel contains only the sarix package (see pyproject.toml);
+# these files make the sdist a complete, buildable source tree.
+
+include README.md
+include LICENSE
+include pyproject.toml
+include CONTRACT.md
+include CONTRIBUTING.md
+include SECURITY.md
+include TRADEMARK.md
+
+graft docs
+graft scripts
+graft skills
+graft tests
+graft ui
+
+# The Tauri desktop shell and the runtime sandbox are not part of the
+# Python distribution.
+prune desktop
+prune sandbox
+
+global-exclude *.pyc
+global-exclude *.pyo
+global-exclude __pycache__
