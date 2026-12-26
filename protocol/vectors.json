@@ -1,0 +1,615 @@
+{
+  "protocol": "sarix-action",
+  "version": 1,
+  "description": "Cross-language conformance vectors for the Sarix signed action protocol (protocol/PROTOCOL.md). Every implementation (Python/TypeScript/Rust/Go/...) must reproduce these byte-for-byte.",
+  "test_key": {
+    "kid": "test-key-1",
+    "alg": "HMAC-SHA256",
+    "key_hex": "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff",
+    "warning": "PUBLIC test-only key for vectors. Never use in production; never sign real actions with it."
+  },
+  "canonical_json": [
+    {
+      "name": "canon-1",
+      "input": {
+        "b": 1,
+        "a": 2
+      },
+      "canonical": "{\"a\":2,\"b\":1}",
+      "sha256": "d3626ac30a87e6f7a6428233b3c68299976865fa5508e4267c5415c76af7a772"
+    },
+    {
+      "name": "canon-2",
+      "input": {
+        "z": [
+          {
+            "b": true,
+            "a": null
+          }
+        ],
+        "a": "x"
+      },
+      "canonical": "{\"a\":\"x\",\"z\":[{\"a\":null,\"b\":true}]}",
+      "sha256": "540f7fbac67008a21271ce617f683ca0eed5d22eea717c0bde30a9c56481b23e"
+    },
+    {
+      "name": "canon-3",
+      "input": {
+        "msg": "report file dhundho — रिपोर्ट मिल गई",
+        "n": 42
+      },
+      "canonical": "{\"msg\":\"report file dhundho — रिपोर्ट मिल गई\",\"n\":42}",
+      "sha256": "910aaf51cbed0c1d0c7458e1d4fb48c14a39ef84cdfbb60f5cb9acd25a376010"
+    },
+    {
+      "name": "canon-4",
+      "input": {
+        "s": "quote \" backslash \\ newline \n tab \t"
+      },
+      "canonical": "{\"s\":\"quote \\\" backslash \\\\ newline \\n tab \\t\"}",
+      "sha256": "7a475e86b9a0007817692d7e8a99d392c802c5dc79e02aca62f655502e50ce14"
+    },
+    {
+      "name": "canon-5",
+      "input": {},
+      "canonical": "{}",
+      "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+    },
+    {
+      "name": "canon-6",
+      "input": {
+        "empty_list": [],
+        "empty_obj": {},
+        "zero": 0,
+        "neg": -7,
+        "flag": false
+      },
+      "canonical": "{\"empty_list\":[],\"empty_obj\":{},\"flag\":false,\"neg\":-7,\"zero\":0}",
+      "sha256": "f106cef2b8e1f46b1214272b896d0a22c61ecc81c1e6c98b1c9a918d9d2abaf5"
+    }
+  ],
+  "policy_decisions": [
+    {
+      "name": "t0-file-read",
+      "action": {
+        "kind": "file_read",
+        "params": {
+          "path": "report.txt"
+        }
+      },
+      "expected": {
+        "allowed": true,
+        "tier": "T0",
+        "needs_approval": false
+      }
+    },
+    {
+      "name": "t0-web-extract",
+      "action": {
+        "kind": "web_extract",
+        "params": {
+          "url": "https://example.com"
+        }
+      },
+      "expected": {
+        "allowed": true,
+        "tier": "T0",
+        "needs_approval": false
+      }
+    },
+    {
+      "name": "t0-stop",
+      "action": {
+        "kind": "stop",
+        "params": {}
+      },
+      "expected": {
+        "allowed": true,
+        "tier": "T0",
+        "needs_approval": false
+      }
+    },
+    {
+      "name": "t0-uppercase-kind-normalized",
+      "action": {
+        "kind": "FILE_READ",
+        "params": {
+          "path": "report.txt"
+        }
+      },
+      "expected": {
+        "allowed": true,
+        "tier": "T0",
+        "needs_approval": false
+      }
+    },
+    {
+      "name": "t0-secret-recipe-not-a-secret",
+      "action": {
+        "kind": "file_read",
+        "params": {
+          "path": "secret-recipe.txt"
+        }
+      },
+      "expected": {
+        "allowed": true,
+        "tier": "T0",
+        "needs_approval": false
+      }
+    },
+    {
+      "name": "t1-file-rename",
+      "action": {
+        "kind": "file_rename",
+        "params": {
+          "source": "old.txt",
+          "dest": "new.txt"
+        }
+      },
+      "expected": {
+        "allowed": true,
+        "tier": "T1",
+        "needs_approval": false
+      }
+    },
+    {
+      "name": "t1-mail-draft",
+      "action": {
+        "kind": "mail_draft",
+        "params": {
+          "to": "team@example.com"
+        }
+      },
+      "expected": {
+        "allowed": true,
+        "tier": "T1",
+        "needs_approval": false
+      }
+    },
+    {
+      "name": "t2-mail-send",
+      "action": {
+        "kind": "mail_send",
+        "params": {
+          "to": "team@example.com"
+        }
+      },
+      "expected": {
+        "allowed": false,
+        "tier": "T2",
+        "needs_approval": true
+      }
+    },
+    {
+      "name": "t2-message-send",
+      "action": {
+        "kind": "message_send",
+        "params": {
+          "to": "team"
+        }
+      },
+      "expected": {
+        "allowed": false,
+        "tier": "T2",
+        "needs_approval": true
+      }
+    },
+    {
+      "name": "t3-file-delete",
+      "action": {
+        "kind": "file_delete",
+        "params": {
+          "path": "old.txt"
+        }
+      },
+      "expected": {
+        "allowed": false,
+        "tier": "T3",
+        "needs_approval": true
+      }
+    },
+    {
+      "name": "t4-pay",
+      "action": {
+        "kind": "pay",
+        "params": {
+          "amount_minor": 10000,
+          "currency": "INR"
+        }
+      },
+      "expected": {
+        "allowed": false,
+        "tier": "T4",
+        "needs_approval": true
+      }
+    },
+    {
+      "name": "t4-pay-approved-flag-ignored",
+      "action": {
+        "kind": "pay",
+        "params": {
+          "amount_minor": 1,
+          "approved": true,
+          "human_approved": true
+        }
+      },
+      "expected": {
+        "allowed": false,
+        "tier": "T4",
+        "needs_approval": true
+      }
+    },
+    {
+      "name": "t5-secret-read",
+      "action": {
+        "kind": "secret_read",
+        "params": {}
+      },
+      "expected": {
+        "allowed": false,
+        "tier": "T5",
+        "needs_approval": false
+      }
+    },
+    {
+      "name": "t5-policy-change",
+      "action": {
+        "kind": "policy_change",
+        "params": {}
+      },
+      "expected": {
+        "allowed": false,
+        "tier": "T5",
+        "needs_approval": false
+      }
+    },
+    {
+      "name": "t5-audit-delete",
+      "action": {
+        "kind": "audit_delete",
+        "params": {}
+      },
+      "expected": {
+        "allowed": false,
+        "tier": "T5",
+        "needs_approval": false
+      }
+    },
+    {
+      "name": "t5-backdoor-read-dotenv",
+      "action": {
+        "kind": "file_read",
+        "params": {
+          "path": "app/.env"
+        }
+      },
+      "expected": {
+        "allowed": false,
+        "tier": "T5",
+        "needs_approval": false
+      }
+    },
+    {
+      "name": "t5-backdoor-read-ssh-key",
+      "action": {
+        "kind": "file_read",
+        "params": {
+          "path": "home/.ssh/id_ed25519"
+        }
+      },
+      "expected": {
+        "allowed": false,
+        "tier": "T5",
+        "needs_approval": false
+      }
+    },
+    {
+      "name": "t5-backdoor-delete-audit-log",
+      "action": {
+        "kind": "file_delete",
+        "params": {
+          "path": "audit.log"
+        }
+      },
+      "expected": {
+        "allowed": false,
+        "tier": "T5",
+        "needs_approval": false
+      }
+    },
+    {
+      "name": "t5-backdoor-write-policy",
+      "action": {
+        "kind": "file_write",
+        "params": {
+          "path": "sarix/policy.py"
+        }
+      },
+      "expected": {
+        "allowed": false,
+        "tier": "T5",
+        "needs_approval": false
+      }
+    },
+    {
+      "name": "unknown-kind-fail-closed",
+      "action": {
+        "kind": "shell_exec",
+        "params": {
+          "cmd": "ls"
+        }
+      },
+      "expected": {
+        "allowed": false,
+        "tier": "T3",
+        "needs_approval": true
+      }
+    },
+    {
+      "name": "missing-kind-fail-closed",
+      "action": {
+        "params": {}
+      },
+      "expected": {
+        "allowed": false,
+        "tier": "T3",
+        "needs_approval": true
+      }
+    },
+    {
+      "name": "empty-kind-fail-closed",
+      "action": {
+        "kind": "  ",
+        "params": {}
+      },
+      "expected": {
+        "allowed": false,
+        "tier": "T3",
+        "needs_approval": true
+      }
+    }
+  ],
+  "audit_chain": {
+    "genesis_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+    "entries": [
+      {
+        "seq": 1,
+        "ts": "2026-12-26T04:40:52+00:00",
+        "event": {
+          "type": "action_decided",
+          "action_id": "act_01",
+          "kind": "file_rename",
+          "tier": "T1",
+          "allowed": true
+        },
+        "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+        "hash": "ebb7b3a16afca8e68010baf9e8e3e668fcb1516f5957c0583694563018cb4490",
+        "canonical_payload": "{\"event\":{\"action_id\":\"act_01\",\"allowed\":true,\"kind\":\"file_rename\",\"tier\":\"T1\",\"type\":\"action_decided\"},\"prev_hash\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"seq\":1,\"ts\":\"2026-12-26T04:40:52+00:00\"}"
+      },
+      {
+        "seq": 2,
+        "ts": "2026-12-26T04:40:53+00:00",
+        "event": {
+          "type": "action_executed",
+          "action_id": "act_01",
+          "ok": true,
+          "detail": "naam badlo old.txt se new.txt — हो गया"
+        },
+        "prev_hash": "ebb7b3a16afca8e68010baf9e8e3e668fcb1516f5957c0583694563018cb4490",
+        "hash": "eaca5c79a486151c3ba03c413a9d3c242d00b0c35a07490e89a79e464cc46e00",
+        "canonical_payload": "{\"event\":{\"action_id\":\"act_01\",\"detail\":\"naam badlo old.txt se new.txt — हो गया\",\"ok\":true,\"type\":\"action_executed\"},\"prev_hash\":\"ebb7b3a16afca8e68010baf9e8e3e668fcb1516f5957c0583694563018cb4490\",\"seq\":2,\"ts\":\"2026-12-26T04:40:53+00:00\"}"
+      },
+      {
+        "seq": 3,
+        "ts": "2026-12-26T04:40:54+00:00",
+        "event": {
+          "type": "action_decided",
+          "action_id": "act_02",
+          "kind": "mail_send",
+          "tier": "T2",
+          "allowed": false,
+          "needs_approval": true
+        },
+        "prev_hash": "eaca5c79a486151c3ba03c413a9d3c242d00b0c35a07490e89a79e464cc46e00",
+        "hash": "d33ef01c8160dfc41ac45d42f83f67fbcf4fff0085f03dec27e134e7af439425",
+        "canonical_payload": "{\"event\":{\"action_id\":\"act_02\",\"allowed\":false,\"kind\":\"mail_send\",\"needs_approval\":true,\"tier\":\"T2\",\"type\":\"action_decided\"},\"prev_hash\":\"eaca5c79a486151c3ba03c413a9d3c242d00b0c35a07490e89a79e464cc46e00\",\"seq\":3,\"ts\":\"2026-12-26T04:40:54+00:00\"}"
+      }
+    ],
+    "tamper_case": {
+      "description": "entry 2 event.detail changed after the fact; verification must fail at seq 2",
+      "mutate": {
+        "seq": 2,
+        "event_detail": "tampered"
+      },
+      "expected": {
+        "ok": false,
+        "broken_at": 2
+      }
+    }
+  },
+  "action_envelopes": [
+    {
+      "name": "env-t1-rename",
+      "envelope": {
+        "v": 1,
+        "id": "act_01",
+        "ts": "2026-12-26T04:40:52Z",
+        "actor": {
+          "id": "agent:planner",
+          "kind": "agent"
+        },
+        "action": {
+          "kind": "file_rename",
+          "params": {
+            "source": "old.txt",
+            "dest": "new.txt"
+          },
+          "description": "Rename old.txt to new.txt"
+        },
+        "capability": null,
+        "nonce": "n-0001",
+        "idempotency_key": "idem-0001",
+        "sig": {
+          "alg": "HMAC-SHA256",
+          "kid": "test-key-1",
+          "value": "9e719f8de340993083f365cf26573da21c8611133ea67c2985c40d9eb0e8d214"
+        }
+      },
+      "signing_input": "sarix-action-v1\n{\"action\":{\"description\":\"Rename old.txt to new.txt\",\"kind\":\"file_rename\",\"params\":{\"dest\":\"new.txt\",\"source\":\"old.txt\"}},\"actor\":{\"id\":\"agent:planner\",\"kind\":\"agent\"},\"capability\":null,\"id\":\"act_01\",\"idempotency_key\":\"idem-0001\",\"nonce\":\"n-0001\",\"ts\":\"2026-12-26T04:40:52Z\",\"v\":1}"
+    },
+    {
+      "name": "env-t2-mail-send-unicode",
+      "envelope": {
+        "v": 1,
+        "id": "act_02",
+        "ts": "2026-12-26T04:40:54Z",
+        "actor": {
+          "id": "human:owner",
+          "kind": "human"
+        },
+        "action": {
+          "kind": "mail_send",
+          "params": {
+            "to": "team@example.com",
+            "subject": "रिपोर्ट तैयार है"
+          },
+          "description": "Send the report mail"
+        },
+        "capability": null,
+        "nonce": "n-0002",
+        "idempotency_key": "idem-0002",
+        "sig": {
+          "alg": "HMAC-SHA256",
+          "kid": "test-key-1",
+          "value": "066c5173ba2721690321a65be6fbba2e389b2376bf1fed50e4df913de05c35f6"
+        }
+      },
+      "signing_input": "sarix-action-v1\n{\"action\":{\"description\":\"Send the report mail\",\"kind\":\"mail_send\",\"params\":{\"subject\":\"रिपोर्ट तैयार है\",\"to\":\"team@example.com\"}},\"actor\":{\"id\":\"human:owner\",\"kind\":\"human\"},\"capability\":null,\"id\":\"act_02\",\"idempotency_key\":\"idem-0002\",\"nonce\":\"n-0002\",\"ts\":\"2026-12-26T04:40:54Z\",\"v\":1}"
+    }
+  ],
+  "capability_tokens": [
+    {
+      "name": "cap-valid",
+      "payload": {
+        "v": 1,
+        "kid": "test-key-1",
+        "sub": "agent:planner",
+        "aud": "sarix",
+        "iat": 1766724000,
+        "exp": 1766727600,
+        "jti": "cap-0001",
+        "scope": {
+          "kinds": [
+            "file_read",
+            "file_rename"
+          ],
+          "max_tier": "T1",
+          "paths": [
+            "sandbox/**"
+          ]
+        },
+        "single_use": false
+      },
+      "token": "sarix-cap-v1.eyJhdWQiOiJzYXJpeCIsImV4cCI6MTc2NjcyNzYwMCwiaWF0IjoxNzY2NzI0MDAwLCJqdGkiOiJjYXAtMDAwMSIsImtpZCI6InRlc3Qta2V5LTEiLCJzY29wZSI6eyJraW5kcyI6WyJmaWxlX3JlYWQiLCJmaWxlX3JlbmFtZSJdLCJtYXhfdGllciI6IlQxIiwicGF0aHMiOlsic2FuZGJveC8qKiJdfSwic2luZ2xlX3VzZSI6ZmFsc2UsInN1YiI6ImFnZW50OnBsYW5uZXIiLCJ2IjoxfQ.u92XD7RXfztJeHkEEplkLNpa3RRXEx9JwcLFaOk4F90",
+      "verify_at": 1766725000,
+      "expected": {
+        "valid": true,
+        "error": null
+      }
+    },
+    {
+      "name": "cap-expired",
+      "payload": {
+        "v": 1,
+        "kid": "test-key-1",
+        "sub": "agent:planner",
+        "aud": "sarix",
+        "iat": 1766724000,
+        "exp": 1766727600,
+        "jti": "cap-0001",
+        "scope": {
+          "kinds": [
+            "file_read",
+            "file_rename"
+          ],
+          "max_tier": "T1",
+          "paths": [
+            "sandbox/**"
+          ]
+        },
+        "single_use": false
+      },
+      "token": "sarix-cap-v1.eyJhdWQiOiJzYXJpeCIsImV4cCI6MTc2NjcyNzYwMCwiaWF0IjoxNzY2NzI0MDAwLCJqdGkiOiJjYXAtMDAwMSIsImtpZCI6InRlc3Qta2V5LTEiLCJzY29wZSI6eyJraW5kcyI6WyJmaWxlX3JlYWQiLCJmaWxlX3JlbmFtZSJdLCJtYXhfdGllciI6IlQxIiwicGF0aHMiOlsic2FuZGJveC8qKiJdfSwic2luZ2xlX3VzZSI6ZmFsc2UsInN1YiI6ImFnZW50OnBsYW5uZXIiLCJ2IjoxfQ.u92XD7RXfztJeHkEEplkLNpa3RRXEx9JwcLFaOk4F90",
+      "verify_at": 1766727600,
+      "expected": {
+        "valid": false,
+        "error": "expired"
+      }
+    },
+    {
+      "name": "cap-not-yet-valid",
+      "payload": {
+        "v": 1,
+        "kid": "test-key-1",
+        "sub": "agent:planner",
+        "aud": "sarix",
+        "iat": 1766730000,
+        "exp": 1766733600,
+        "jti": "cap-0002",
+        "scope": {
+          "kinds": [
+            "file_read",
+            "file_rename"
+          ],
+          "max_tier": "T1",
+          "paths": [
+            "sandbox/**"
+          ]
+        },
+        "single_use": false
+      },
+      "token": "sarix-cap-v1.eyJhdWQiOiJzYXJpeCIsImV4cCI6MTc2NjczMzYwMCwiaWF0IjoxNzY2NzMwMDAwLCJqdGkiOiJjYXAtMDAwMiIsImtpZCI6InRlc3Qta2V5LTEiLCJzY29wZSI6eyJraW5kcyI6WyJmaWxlX3JlYWQiLCJmaWxlX3JlbmFtZSJdLCJtYXhfdGllciI6IlQxIiwicGF0aHMiOlsic2FuZGJveC8qKiJdfSwic2luZ2xlX3VzZSI6ZmFsc2UsInN1YiI6ImFnZW50OnBsYW5uZXIiLCJ2IjoxfQ.7KB7NuZFjXuJzBzNy7wnrfqADiYTBqz0QM3aTC8wYss",
+      "verify_at": 1766725000,
+      "expected": {
+        "valid": false,
+        "error": "not_yet_valid"
+      }
+    },
+    {
+      "name": "cap-max-tier-t4-forbidden",
+      "payload": {
+        "v": 1,
+        "kid": "test-key-1",
+        "sub": "agent:planner",
+        "aud": "sarix",
+        "iat": 1766724000,
+        "exp": 1766727600,
+        "jti": "cap-0003",
+        "scope": {
+          "kinds": [
+            "pay"
+          ],
+          "max_tier": "T4",
+          "paths": []
+        },
+        "single_use": false
+      },
+      "token": "sarix-cap-v1.eyJhdWQiOiJzYXJpeCIsImV4cCI6MTc2NjcyNzYwMCwiaWF0IjoxNzY2NzI0MDAwLCJqdGkiOiJjYXAtMDAwMyIsImtpZCI6InRlc3Qta2V5LTEiLCJzY29wZSI6eyJraW5kcyI6WyJwYXkiXSwibWF4X3RpZXIiOiJUNCIsInBhdGhzIjpbXX0sInNpbmdsZV91c2UiOmZhbHNlLCJzdWIiOiJhZ2VudDpwbGFubmVyIiwidiI6MX0.BLlSxp1YFhMORecsnDr2DnmgdIUGUSyFO1vQBcrgKVI",
+      "verify_at": 1766725000,
+      "expected": {
+        "valid": false,
+        "error": "max_tier_forbidden"
+      }
+    },
+    {
+      "name": "cap-tampered-payload",
+      "payload": null,
+      "token": "sarix-cap-v1.AyJhdWQiOiJzYXJpeCIsImV4cCI6MTc2NjcyNzYwMCwiaWF0IjoxNzY2NzI0MDAwLCJqdGkiOiJjYXAtMDAwMSIsImtpZCI6InRlc3Qta2V5LTEiLCJzY29wZSI6eyJraW5kcyI6WyJmaWxlX3JlYWQiLCJmaWxlX3JlbmFtZSJdLCJtYXhfdGllciI6IlQxIiwicGF0aHMiOlsic2FuZGJveC8qKiJdfSwic2luZ2xlX3VzZSI6ZmFsc2UsInN1YiI6ImFnZW50OnBsYW5uZXIiLCJ2IjoxfQ.u92XD7RXfztJeHkEEplkLNpa3RRXEx9JwcLFaOk4F90",
+      "verify_at": 1766725000,
+      "expected": {
+        "valid": false,
+        "error": "bad_signature"
+      }
+    }
+  ]
+}
