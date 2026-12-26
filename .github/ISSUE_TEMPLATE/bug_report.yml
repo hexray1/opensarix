@@ -1,0 +1,137 @@
+name: Bug report
+description: Report a reproducible problem in Sarix (not for security vulnerabilities)
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. A minimal reproduction beats a long description.
+
+        **Security vulnerability? Stop here.** Do not open a public issue.
+        Follow [SECURITY.md](https://github.com/hexray1/opensarix/blob/main/SECURITY.md)
+        instead — for example a policy-tier bypass, sandbox escape, secret
+        disclosure, audit-log tampering, or a kill switch that does not stop
+        execution.
+
+        **Redact before you paste:** API keys, tokens, passwords, personal
+        data, and private file contents must never appear in an issue, log
+        excerpt, or screenshot.
+  - type: checkboxes
+    id: prechecks
+    attributes:
+      label: Before you submit
+      options:
+        - label: I searched existing issues and this is not a duplicate.
+          required: true
+        - label: This is not a security vulnerability (those go through SECURITY.md, not a public issue).
+          required: true
+        - label: I removed secrets and personal data from everything below.
+          required: true
+        - label: I tested against the latest version / commit I could reasonably use.
+          required: false
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What did Sarix actually do? Quote the exact error message if there was one.
+      placeholder: "Example: `do \"report file dhundho\"` printed a traceback instead of listing matches."
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect to happen?
+      placeholder: "Example: The matching files inside the sandbox are listed, and the run is written to the audit log."
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      description: Exact commands, in order, from a clean state if possible. Note any files or setup the steps depend on (do not attach private files).
+      placeholder: |
+        1. `python3 -m sarix.cli --help`
+        2. `python3 -m sarix.cli do "..."`
+        3. Observe ...
+      render: shell
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      description: Pick the closest area. If unsure, choose "Not sure".
+      options:
+        - CLI / operator loop
+        - Intent parsing (Hindi / Hinglish / English)
+        - Policy engine / approval tiers (Shield)
+        - Sandbox / file operator
+        - Audit log
+        - Kill switch
+        - Browser extraction
+        - Voice / OCR
+        - MCP server / skills
+        - Desktop / Android companion
+        - Documentation
+        - Other / not sure
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Sarix version or commit
+      description: Release version (for example `0.1.0`) or the full commit SHA you ran.
+      placeholder: "0.1.0 / commit SHA"
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - Linux
+        - Windows
+        - macOS
+        - Android (companion)
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: python-version
+    attributes:
+      label: Python version
+      description: Output of `python3 --version` (Sarix targets Python 3.12+).
+      placeholder: "Python 3.12.x"
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs, traceback, or audit-log excerpt
+      description: |
+        Paste the relevant excerpt only, with secrets and personal data
+        redacted. For policy/audit bugs, the audit-log excerpt around the
+        event is especially useful.
+      render: text
+    validations:
+      required: false
+  - type: dropdown
+    id: impact
+    attributes:
+      label: Impact
+      description: How much does this block you? (Security impact belongs in a private report, not here.)
+      options:
+        - Blocks my main use of Sarix
+        - Workaround exists, but it is painful
+        - Minor / cosmetic
+        - Not sure
+    validations:
+      required: false
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else?
+      description: Links, related issues, or context that might help. Hindi / Hinglish / English — all welcome.
+    validations:
+      required: false
