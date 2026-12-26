@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Companion server LAN par plain HTTP hai (sarix/companion.py), aur phone
+  use computer ke LAN IP (192.168.x.x jaisa, pehle se pata nahi) se kholta
+  hai. Android ka domain-config private IP range ko wildcard se allow
+  nahi kar sakta, isiliye cleartext yahan khula hai.
+
+  Seema sach me: is app se koi bhi http:// URL khul sakta hai, aur LAN par
+  token/approval traffic usi Wi-Fi par padha ja sakta hai. Sirf apne
+  bharose wale ghar ke network par use karo; public Wi-Fi / port-forward /
+  internet par kabhi nahi. Behtar raasta Tailscale/VPN ya HTTPS reverse
+  proxy hai — tab server URL https:// wala do, cleartext ki zaroorat hi
+  nahi padegi. Detail: docs/ANDROID-COMPANION.md.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>
