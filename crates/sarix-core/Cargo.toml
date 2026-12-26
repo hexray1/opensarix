@@ -1,0 +1,17 @@
+[package]
+name = "sarix-core"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.70"
+license = "Apache-2.0"
+description = "OpenSarix core safety primitives: T0-T5 policy decisions and a SHA-256 hash-chained audit log. Standard library only, zero dependencies."
+homepage = "https://github.com/hexray1/opensarix"
+repository = "https://github.com/hexray1/opensarix"
+
+# Zero external dependencies by design: the policy/audit layer must stay
+# auditable end-to-end, so SHA-256 and HMAC-SHA256 are implemented in-crate
+# (src/sha256.rs) instead of pulled from crates.io.
+[dependencies]
+
+[profile.release]
+overflow-checks = true
