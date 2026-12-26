@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleName</key>
+	<string>SarixCompanion</string>
+	<key>CFBundleDisplayName</key>
+	<string>Sarix Companion</string>
+	<key>CFBundleExecutable</key>
+	<string>SarixCompanion</string>
+	<!-- Placeholder identifier: change to a domain you control before
+	     distributing. It is also what enables UserNotifications. -->
+	<key>CFBundleIdentifier</key>
+	<string>org.opensarix.companion</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>0.1.0</string>
+	<key>CFBundleVersion</key>
+	<string>1</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>13.0</string>
+	<!-- Menu-bar-only: no Dock icon, no Cmd-Tab entry. -->
+	<key>LSUIElement</key>
+	<true/>
+	<key>NSHighResolutionCapable</key>
+	<true/>
+	<!-- The companion server speaks plain HTTP on localhost/LAN.
+	     NSAllowsLocalNetworking permits cleartext only to local
+	     addresses; remote servers still need HTTPS. -->
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Sarix Companion talks to your Sarix companion server on your local network for approvals and the kill switch.</string>
+</dict>
+</plist>
