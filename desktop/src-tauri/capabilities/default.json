@@ -1,0 +1,1 @@
+{"$schema":"../gen/schemas/desktop-schema.json","description":"Sarix main + ghost windows ke liye minimum core permissions. Koi shell/fs/http plugin permission nahi — asli kaam Python core/policy ke paas rehta hai, shell sirf dikhata hai.","identifier":"default","permissions":["core:default"],"windows":["main","ghost"]}

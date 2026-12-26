@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sarix — Rule Every Screen</title>
+<style>
+  :root{
+    --bg:#050505; --panel:#0d0d0d; --line:#262626;
+    --text:#f4f4f0; --muted:#9a9a92; --lime:#BFFF3C; --red:#ff3b30;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--text)}
+  body{
+    font-family:ui-sans-system,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    min-height:100vh;-webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:880px;margin:0 auto;padding:48px 24px 64px}
+  header{display:flex;align-items:baseline;justify-content:space-between;gap:16px;flex-wrap:wrap}
+  .brand{font-size:15px;letter-spacing:.34em;text-transform:uppercase;color:var(--lime);font-weight:700}
+  .status{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
+  .status b{color:var(--lime);font-weight:600}
+  h1{
+    font-size:clamp(40px,8vw,76px);line-height:1.02;font-weight:650;
+    letter-spacing:-.03em;margin:36px 0 14px;
+  }
+  h1 .lime{color:var(--lime)}
+  .sub{color:var(--muted);font-size:17px;line-height:1.55;max-width:560px;margin:0 0 40px}
+  .timer-row{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap;
+    border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:22px 0;margin-bottom:32px}
+  .timer-label{font-size:11px;letter-spacing:.28em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+  #timer{font-size:clamp(52px,12vw,92px);font-weight:650;letter-spacing:-.04em;line-height:1;
+    font-variant-numeric:tabular-nums}
+  #timer.stopped{color:var(--red)}
+  .state{font-size:13px;color:var(--muted);text-align:right;max-width:260px;line-height:1.5}
+  .state b{color:var(--text);font-weight:600}
+  form{display:flex;gap:10px;flex-wrap:wrap}
+  input[type="text"]{
+    flex:1 1 280px;min-height:56px;background:var(--panel);border:1px solid var(--line);
+    border-radius:14px;color:var(--text);font-size:16px;padding:0 18px;outline:none;
+  }
+  input[type="text"]:focus{border-color:var(--lime)}
+  input[type="text"]::placeholder{color:#66665e}
+  button{
+    min-height:56px;border-radius:14px;border:1px solid var(--line);cursor:pointer;
+    font-size:15px;font-weight:650;padding:0 26px;background:var(--panel);color:var(--text);
+    transition:transform .15s ease,opacity .15s ease,border-color .15s ease;
+  }
+  button:active{transform:scale(.98)}
+  button:disabled{opacity:.45;cursor:default}
+  #doBtn{background:var(--lime);border-color:var(--lime);color:#0a0f00}
+  #demoBtn:hover{border-color:var(--lime);color:var(--lime)}
+  .controls{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;align-items:center}
+  #killBtn{
+    background:var(--red);border-color:var(--red);color:#fff;letter-spacing:.06em;
+    box-shadow:0 0 0 0 rgba(255,59,48,.0);
+  }
+  #killBtn.tripped{background:#2a0a08;color:var(--red);border-color:var(--red)}
+  .hint{font-size:13px;color:var(--muted);line-height:1.5}
+  section{margin-top:44px}
+  h2{font-size:12px;letter-spacing:.3em;text-transform:uppercase;color:var(--muted);
+     font-weight:650;margin:0 0 6px}
+  #summary{font-size:16px;line-height:1.55;margin:10px 0 0;min-height:24px}
+  #summary .err{color:var(--red)}
+  #summary .ok{color:var(--lime)}
+  ol#timeline{list-style:none;margin:18px 0 0;padding:0}
+  ol#timeline li{
+    display:flex;gap:16px;align-items:flex-start;padding:16px 2px;
+    border-top:1px solid var(--line);
+    opacity:0;transform:translateY(10px);
+    transition:opacity .45s ease,transform .45s ease;
+  }
+  ol#timeline li.show{opacity:1;transform:none}
+  .dot{flex:0 0 auto;width:11px;height:11px;border-radius:50%;margin-top:6px;
+       background:var(--panel);border:2px solid var(--muted)}
+  li.run .dot{border-color:var(--lime);background:var(--lime)}
+  li.done .dot{border-color:var(--lime);background:transparent}
+  li.fail .dot{border-color:var(--red);background:var(--red)}
+  .step-body{flex:1;min-width:0}
+  .step-title{font-size:16px;font-weight:600;line-height:1.4;overflow-wrap:anywhere}
+  .step-meta{font-size:13px;color:var(--muted);line-height:1.55;margin-top:3px;overflow-wrap:anywhere}
+  .step-time{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .empty{color:var(--muted);font-size:15px;padding:18px 2px;border-top:1px solid var(--line)}
+  footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--line);
+         color:var(--muted);font-size:13px;line-height:1.6}
+  footer b{color:var(--text);font-weight:600}
+  @media (max-width:560px){
+    .wrap{padding:32px 18px 48px}
+    form{flex-direction:column}
+    form button{width:100%}
+    .state{text-align:left}
+    #killBtn{width:100%}
+  }
+  @media (prefers-reduced-motion:reduce){
+    ol#timeline li{transition:none}
+    button{transition:none}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">Sarix</div>
+    <div class="status" id="modeStatus">Mode · <b>checking server…</b></div>
+  </header>
+
+  <h1>Sarix —<br>Rule Every <span class="lime">Screen</span></h1>
+  <p class="sub">Ek task bolo. Sarix plan karega, step by step chalega,
+     aur har step yahin replay me dikhega. Rukna ho to kill switch hamesha haath me hai.</p>
+
+  <div class="timer-row">
+    <div>
+      <div class="timer-label">Elapsed</div>
+      <div id="timer">0.0s</div>
+    </div>
+    <div class="state" id="stateText"><b>Ready.</b><br>Koi task chal nahi raha.</div>
+  </div>
+
+  <form id="taskForm">
+    <input type="text" id="taskInput" autocomplete="off"
+           placeholder="Task likho — jaise: report file dhundho"
+           aria-label="Task">
+    <button type="submit" id="doBtn">Do</button>
+    <button type="button" id="demoBtn">Demo replay</button>
+  </form>
+
+  <div class="controls">
+    <button type="button" id="killBtn" aria-label="Kill switch — sab roko">■ Kill switch</button>
+    <span class="hint">Kill switch dabate hi replay rukega aur server ko
+      <code>POST /api/stop</code> bheja jayega.</span>
+  </div>
+
+  <section aria-live="polite">
+    <h2>Replay timeline</h2>
+    <p id="summary"></p>
+    <ol id="timeline"></ol>
+    <div class="empty" id="emptyNote">Abhi koi step nahi. Task chalao, ya Demo replay dekho.</div>
+  </section>
+
+  <footer>
+    <b>Sarix</b> · Wave 1 overlay · Bina server ke ye page demo mode me
+    sample task replay chalata hai — asli kaam ke liye local server chahiye.
+  </footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var timerEl = document.getElementById("timer");
+  var stateEl = document.getElementById("stateText");
+  var modeEl  = document.getElementById("modeStatus");
+  var form    = document.getElementById("taskForm");
+  var input   = document.getElementById("taskInput");
+  var doBtn   = document.getElementById("doBtn");
+  var demoBtn = document.getElementById("demoBtn");
+  var killBtn = document.getElementById("killBtn");
+  var timeline= document.getElementById("timeline");
+  var summary = document.getElementById("summary");
+  var emptyNote = document.getElementById("emptyNote");
+
+  var startAt = null, rafId = null, timeouts = [], killed = false, serverUp = null;
+
+  function fmt(s){ return s.toFixed(1) + "s"; }
+  function tick(){
+    if(startAt === null) return;
+    timerEl.textContent = fmt((performance.now() - startAt) / 1000);
+    rafId = requestAnimationFrame(tick);
+  }
+  function startTimer(){
+    stopTimer(); killed = false;
+    timerEl.classList.remove("stopped");
+    startAt = performance.now(); timerEl.textContent = "0.0s"; tick();
+  }
+  function stopTimer(finalSeconds){
+    if(rafId) cancelAnimationFrame(rafId);
+    rafId = null;
+    if(typeof finalSeconds === "number") timerEl.textContent = fmt(finalSeconds);
+    else if(startAt !== null) timerEl.textContent = fmt((performance.now() - startAt) / 1000);
+    startAt = null;
+  }
+  function clearTimeouts(){
+    timeouts.forEach(clearTimeout); timeouts = [];
+  }
+  function later(fn, ms){ timeouts.push(setTimeout(fn, ms)); }
+  function setState(html){ stateEl.innerHTML = html; }
+  function setSummary(html){ summary.innerHTML = html; }
+  function esc(s){
+    return String(s == null ? "" : s)
+      .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+      .replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+  }
+
+  /* Sample steps for demo mode — bina server ke bhi replay chale.
+     Ye sirf dikhawa hai, asli file kaam nahi hota; summary me sach likha hai. */
+  var DEMO_STEPS = [
+    {kind:"file_find",   description:"Sandbox me report file dhundho",
+     output:"report-2026.txt mili (demo)", ok:true, seconds:0.4},
+    {kind:"file_read",   description:"File padho aur summary banao",
+     output:"3 line padhi gayi (demo)", ok:true, seconds:0.3},
+    {kind:"mail_draft",  description:"Mail draft taiyaar karo — bhejna approval ke baad",
+     output:"Draft bana, bheja nahi gaya (demo)", ok:true, seconds:0.5},
+    {kind:"noop",        description:"Verify: har step audit me likha gaya",
+     output:"Replay complete (demo)", ok:true, seconds:0.2}
+  ];
+
+  function stepTitle(step){
+    if(step && step.action && step.action.description) return step.action.description;
+    if(step && step.description) return step.description;
+    if(step && step.action && step.action.kind) return step.action.kind;
+    if(step && step.kind) return step.kind;
+    return "Step";
+  }
+  function stepKind(step){
+    if(step && step.action && step.action.kind) return step.action.kind;
+    if(step && step.kind) return step.kind;
+    return "";
+  }
+
+  /* Steps ek-ek karke animation ke saath dikhao. */
+  function replay(steps, done){
+    clearTimeouts();
+    timeline.innerHTML = "";
+    emptyNote.style.display = steps.length ? "none" : "";
+    if(!steps.length){ if(done) done(); return; }
+    steps.forEach(function(step, i){
+      later(function(){
+        if(killed) return;
+        var prev = timeline.querySelector("li.run");
+        if(prev){ prev.classList.remove("run"); prev.classList.add("done"); }
+        var li = document.createElement("li");
+        li.className = "run" + (step.ok === false ? " fail" : "");
+        var meta = [stepKind(step), step.output || step.error || ""]
+                     .filter(Boolean).join(" · ");
+        li.innerHTML =
+          '<span class="dot"></span>' +
+          '<span class="step-body">' +
+            '<span class="step-title">' + esc(stepTitle(step)) + "</span>" +
+            (meta ? '<div class="step-meta">' + esc(meta) + "</div>" : "") +
+          "</span>" +
+          '<span class="step-time">' +
+            (typeof step.seconds === "number" ? fmt(step.seconds) : "") +
+          "</span>";
+        timeline.appendChild(li);
+        requestAnimationFrame(function(){ li.classList.add("show"); });
+        if(i === steps.length - 1){
+          later(function(){
+            if(killed) return;
+            li.classList.remove("run");
+            if(step.ok !== false) li.classList.add("done");
+            if(done) done();
+          }, 650);
+        }
+      }, 350 + i * 750);
+    });
+  }
+
+  function finish(ok, text, seconds){
+    stopTimer(typeof seconds === "number" ? seconds : undefined);
+    doBtn.disabled = false; demoBtn.disabled = false;
+    setState(ok ? "<b>Done.</b><br>Task khatam." : "<b>Ruka / fail.</b><br>Neeche sach dekho.");
+    setSummary('<span class="' + (ok ? "ok" : "err") + '">' + esc(text) + "</span>");
+  }
+
+  function runDemo(task){
+    modeEl.innerHTML = "Mode · <b>demo (server nahi)</b>";
+    startTimer();
+    setState("<b>Demo replay.</b><br>" + esc(task || "Sample task"));
+    setSummary("");
+    replay(DEMO_STEPS, function(){
+      var total = DEMO_STEPS.reduce(function(a,s){ return a + s.seconds; }, 0);
+      finish(true,
+        "Demo replay khatam — ye sample tha, asli kaam nahi hua. " +
+        "Asli task ke liye Sarix server chalao (python3 -m sarix.ui_server).",
+        total);
+    });
+  }
+
+  function runTask(task){
+    if(killed){ /* kill ke baad naya task: visual state reset */
+      killed = false;
+      killBtn.classList.remove("tripped");
+      killBtn.textContent = "■ Kill switch";
+    }
+    doBtn.disabled = true; demoBtn.disabled = true;
+    startTimer();
+    setState("<b>Chal raha hai…</b><br>" + esc(task));
+    setSummary("");
+    timeline.innerHTML = ""; emptyNote.style.display = "none";
+
+    if(location.protocol === "file:"){ runDemo(task); return; }
+
+    fetch("/api/do", {
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body: JSON.stringify({task: task})
+    }).then(function(r){
+      return r.json().then(function(data){ return {status:r.status, data:data}; });
+    }).then(function(res){
+      serverUp = true;
+      modeEl.innerHTML = "Mode · <b>server live</b>";
+      var data = res.data || {};
+      var steps = Array.isArray(data.steps) ? data.steps : [];
+      var text = data.summary || data.error ||
+                 (data.ok ? "Task complete." : "Task nahi hua — server ne wajah nahi di.");
+      if(steps.length){
+        replay(steps, function(){ finish(!!data.ok, text, data.seconds); });
+      } else {
+        finish(!!data.ok, text, data.seconds);
+      }
+    }).catch(function(){
+      /* Server nahi mila — demo mode, sach ke saath. */
+      serverUp = false;
+      runDemo(task);
+    });
+  }
+
+  form.addEventListener("submit", function(ev){
+    ev.preventDefault();
+    var task = input.value.trim();
+    if(!task){
+      setSummary('<span class="err">Pehle task likho — khaali task nahi chalega.</span>');
+      input.focus();
+      return;
+    }
+    runTask(task);
+  });
+
+  demoBtn.addEventListener("click", function(){
+    doBtn.disabled = true; demoBtn.disabled = true;
+    runDemo(input.value.trim() || "Sample task: report file dhundho");
+  });
+
+  killBtn.addEventListener("click", function(){
+    killed = true;
+    clearTimeouts();
+    stopTimer();
+    timerEl.classList.add("stopped");
+    killBtn.classList.add("tripped");
+    killBtn.textContent = "■ Stopped — kill switch tripped";
+    doBtn.disabled = false; demoBtn.disabled = false;
+    var running = timeline.querySelector("li.run");
+    if(running){ running.classList.remove("run"); running.classList.add("fail"); }
+    setState("<b>Kill switch.</b><br>Sab roka gaya.");
+    setSummary('<span class="err">Kill switch tripped — replay roka gaya, ' +
+               "server ko stop bheja ja raha hai…</span>");
+    if(location.protocol !== "file:"){
+      fetch("/api/stop", {method:"POST", headers:{"Content-Type":"application/json"}, body:"{}"})
+        .then(function(r){ return r.json(); })
+        .then(function(data){
+          setSummary('<span class="err">Kill switch tripped — server jawab: ' +
+                     esc((data && (data.summary || data.error)) || "stopped") + "</span>");
+        })
+        .catch(function(){
+          setSummary('<span class="err">Kill switch tripped (sirf is page par) — ' +
+                     "server nahi mila, /api/stop nahi pahuncha.</span>");
+        });
+    } else {
+      setSummary('<span class="err">Kill switch tripped (demo page) — ' +
+                 "server hai hi nahi, stop sirf yahin laga.</span>");
+    }
+  });
+
+  /* Server hai ya nahi — pehle hi sach bata do. */
+  if(location.protocol === "file:"){
+    modeEl.innerHTML = "Mode · <b>demo (file khuli hai)</b>";
+  } else {
+    fetch("/api/health").then(function(r){ return r.json(); }).then(function(data){
+      serverUp = !!(data && data.ok);
+      modeEl.innerHTML = serverUp
+        ? "Mode · <b>server live</b>"
+        : "Mode · <b>demo (server jawab nahi)</b>";
+    }).catch(function(){
+      serverUp = false;
+      modeEl.innerHTML = "Mode · <b>demo (server nahi)</b>";
+    });
+  }
+})();
+</script>
+</body>
+</html>

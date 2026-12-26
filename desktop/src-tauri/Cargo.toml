@@ -1,0 +1,23 @@
+[package]
+name = "sarix-desktop"
+version = "0.1.0"
+description = "Sarix — open-source Sovereign Screen Operator (Tauri 2 desktop shell)"
+authors = ["Sarix contributors"]
+edition = "2021"
+
+# Sach: ye crate authoring VM par compile NAHI hua — cargo/rustc maujood
+# nahi hain (Wave 3 Lane 7, 26 Dec 2026). Build untested hai; steps aur
+# seema ke liye ../README.md aur ../../docs/TAURI-BUILD.md dekho.
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+# IPC payload (JSON-RPC request/response) ke liye. Tauri khud bhi
+# serde_json par chalta hai, ye koi naya bhaari bojh nahi hai.
+serde_json = "1"
+
+[features]
+default = ["custom-protocol"]
+custom-protocol = ["tauri/custom-protocol"]

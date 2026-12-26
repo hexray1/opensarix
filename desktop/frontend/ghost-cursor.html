@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sarix — Ghost Cursor Overlay</title>
+<!--
+  Sarix ghost overlay — Wave 3, Lane 7 (Tauri IPC wiring).
+  Ye desktop/frontend/ wali sudhri hui copy hai; ui/ghost-cursor.html
+  (browser demo stage) is lane ke scope se bahar thi, chhui nahi gayi.
+  Build script (scripts/build-desktop.sh) staging me is file ko
+  ghost-cursor.html naam se aur sarix-bridge.js ko saath rakhta hai,
+  taaki Tauri ghost window yahi page khole. ui/ folder badla nahi jata.
+
+  Sach: Tauri shell me ye page abhi chali NAHI hai (build untested —
+  authoring VM par cargo/rustc nahi). Browser me kholkar replay demo
+  chalta hai; asli click kahin nahi hota.
+
+  Aane wale signal:
+    Tauri event "sarix:ghost" {x, y, label, visible}  (ghost_move se)
+    Tauri event "sarix:kill"  {tripped, reason}       (sarix_stop se)
+    postMessage {type:"sarix:replay", steps:[...]}    (browser demo)
+    postMessage {type:"sarix:kill"}
+    window.SarixGhost.loadSteps(steps) / .moveTo(x,y,label) / .kill()
+
+  Tauri me ghost window click-through hai (set_ignore_cursor_events),
+  isliye approval/kill button wahan click NAHI honge — woh main
+  window ka kaam hai. Button sirf browser demo ke liye dikhte hain.
+  Approval faisla core tak abhi wired nahi hai (approval_decide stub
+  Err deta hai); card wahi sach dikhata hai.
+-->
+<style>
+  :root{
+    --lime:#BFFF3C; --red:#ff3b30; --amber:#ffb340;
+    --text:#f4f4f0; --muted:#9a9a92; --panel:rgba(13,13,13,.92);
+    --line:#262626;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:transparent;color:var(--text);
+    font-family:ui-sans-system,system-ui,-apple-system,"Segoe UI",Roboto,
+      Helvetica,Arial,sans-serif;overflow:hidden;height:100%}
+  /* Browser demo me peeche halka kaala, Tauri me transparent window
+     ke peeche asli screen dikhti hai. */
+  body.demo{background:#050505}
+
+  #ghostCursor{position:fixed;left:0;top:0;width:34px;height:34px;
+    pointer-events:none;z-index:30;opacity:0;
+    transform:translate(-6px,-4px);
+    filter:drop-shadow(0 0 10px rgba(191,255,60,.55));
+    transition:left .45s cubic-bezier(.22,1,.36,1),
+               top .45s cubic-bezier(.22,1,.36,1),opacity .2s}
+  #ghostCursor.on{opacity:1}
+  #ghostCursor.dead{filter:grayscale(1) drop-shadow(0 0 8px rgba(255,59,48,.6))}
+  #ghostLabel{position:absolute;left:26px;top:24px;background:var(--lime);
+    color:#0a0f00;font-size:11px;font-weight:700;letter-spacing:.08em;
+    padding:3px 8px;border-radius:99px;white-space:nowrap;max-width:280px;
+    overflow:hidden;text-overflow:ellipsis}
+  #ghostCursor.dead #ghostLabel{background:var(--red);color:#fff}
+
+  #highlightRing{position:fixed;width:56px;height:56px;border-radius:50%;
+    border:2px solid var(--lime);pointer-events:none;z-index:29;opacity:0;
+    transform:translate(-50%,-50%) scale(.6);
+    transition:left .45s cubic-bezier(.22,1,.36,1),
+               top .45s cubic-bezier(.22,1,.36,1),opacity .2s,transform .3s}
+  #highlightRing.on{opacity:.9;transform:translate(-50%,-50%) scale(1)}
+
+  #statusLine{position:fixed;left:16px;bottom:16px;z-index:31;
+    background:var(--panel);border:1px solid var(--line);border-radius:99px;
+    padding:8px 14px;font-size:12px;letter-spacing:.08em;color:var(--muted)}
+  #statusLine b{color:var(--lime);font-weight:650}
+  #statusLine.dead b{color:var(--red)}
+
+  #approvalCard{position:fixed;right:16px;bottom:16px;z-index:32;width:320px;
+    background:var(--panel);border:1px solid var(--amber);border-radius:14px;
+    padding:16px;display:none}
+  #approvalCard.on{display:block}
+  #approvalCard h2{margin:0 0 6px;font-size:13px;letter-spacing:.2em;
+    text-transform:uppercase;color:var(--amber)}
+  #approvalText{margin:0 0 12px;font-size:14px;line-height:1.5}
+  #approvalCard .row{display:flex;gap:8px}
+  #approvalCard button{flex:1;border-radius:9px;padding:10px;font-size:13px;
+    font-weight:650;cursor:pointer;border:1px solid var(--line);
+    background:#161616;color:var(--text)}
+  #approveBtn{background:var(--lime)!important;color:#0a0f00!important;
+    border-color:var(--lime)!important}
+  #approvalNote{margin:10px 0 0;font-size:12px;color:var(--muted);line-height:1.5}
+
+  #demoBar{position:fixed;left:16px;top:16px;z-index:31;display:none;
+    gap:8px;align-items:center;background:var(--panel);
+    border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  body.demo #demoBar{display:flex}
+  #demoBar button{border-radius:8px;padding:8px 12px;font-size:12px;
+    font-weight:650;cursor:pointer;border:1px solid var(--line);
+    background:#161616;color:var(--text)}
+  #killBtn{color:var(--red)!important;border-color:#4a1712!important}
+  #stepList{position:fixed;left:16px;top:76px;z-index:31;display:none;
+    max-width:340px;background:var(--panel);border:1px solid var(--line);
+    border-radius:12px;padding:10px 14px;font-size:12px;color:var(--muted);
+    line-height:1.7}
+  body.demo #stepList{display:block}
+  #stepList .now{color:var(--lime)}
+
+  @media (prefers-reduced-motion: reduce){
+    #ghostCursor,#highlightRing{transition:none}
+  }
+</style>
+</head>
+<body>
+  <div id="highlightRing" aria-hidden="true"></div>
+  <div id="ghostCursor" aria-hidden="true">
+    <svg width="34" height="34" viewBox="0 0 24 24" fill="none">
+      <path d="M5 3l14 7-6.5 1.5L9 18z" fill="#BFFF3C" stroke="#0a0f00"
+            stroke-width="1.2" stroke-linejoin="round"/>
+    </svg>
+    <span id="ghostLabel">Sarix</span>
+  </div>
+
+  <div id="demoBar">
+    <button id="playBtn" type="button">Demo chalao</button>
+    <button id="killBtn" type="button">Kill switch</button>
+  </div>
+  <div id="stepList" aria-live="polite"></div>
+
+  <div id="approvalCard" role="alertdialog" aria-labelledby="approvalText">
+    <h2>Approval chahiye</h2>
+    <p id="approvalText"></p>
+    <div class="row">
+      <button id="approveBtn" type="button">Approve</button>
+      <button id="rejectBtn" type="button">Reject</button>
+    </div>
+    <p id="approvalNote">Sach: approval faisla core tak abhi wired nahi
+      hai — button dabane par wahi error dikhega, jhootha "ho gaya" nahi.
+      Tauri ghost window click-through hai; asli approval main window se
+      hoga jab core channel banega.</p>
+  </div>
+
+  <div id="statusLine"><b>Sarix</b> ghost overlay taiyaar — signal ka intezaar</div>
+
+<script src="sarix-bridge.js"></script>
+<script>
+(function () {
+  "use strict";
+  var cursor = document.getElementById("ghostCursor");
+  var label = document.getElementById("ghostLabel");
+  var ring = document.getElementById("highlightRing");
+  var status = document.getElementById("statusLine");
+  var card = document.getElementById("approvalCard");
+  var cardText = document.getElementById("approvalText");
+  var stepList = document.getElementById("stepList");
+  var dead = false;
+  var timer = null;
+
+  var inTauri = !!(window.SarixBridge && window.SarixBridge.mode() === "tauri");
+  if (!inTauri) { document.body.classList.add("demo"); }
+
+  function setStatus(htmlParts, isDead) {
+    status.textContent = "";
+    htmlParts.forEach(function (part) {
+      if (part.b) {
+        var b = document.createElement("b");
+        b.textContent = part.b;
+        status.appendChild(b);
+      } else {
+        status.appendChild(document.createTextNode(part.t || ""));
+      }
+    });
+    status.classList.toggle("dead", !!isDead);
+  }
+
+  function moveTo(x, y, text) {
+    if (dead) { return; }
+    var px = Math.max(0, Math.min(Number(x) || 0, window.innerWidth - 8));
+    var py = Math.max(0, Math.min(Number(y) || 0, window.innerHeight - 8));
+    cursor.style.left = px + "px";
+    cursor.style.top = py + "px";
+    ring.style.left = px + "px";
+    ring.style.top = py + "px";
+    cursor.classList.add("on");
+    ring.classList.add("on");
+    label.textContent = text ? String(text).slice(0, 60) : "Sarix";
+  }
+
+  function hideGhost() {
+    cursor.classList.remove("on");
+    ring.classList.remove("on");
+  }
+
+  function kill(reason) {
+    dead = true;
+    if (timer) { clearTimeout(timer); timer = null; }
+    cursor.classList.add("dead", "on");
+    label.textContent = "STOPPED";
+    card.classList.remove("on");
+    setStatus([{ b: "Kill switch tripped" },
+               { t: reason ? " — " + String(reason).slice(0, 80) : "" }], true);
+  }
+
+  function showApproval(step, done) {
+    cardText.textContent =
+      (step.kind || "action") + ": " + (step.description || step.label || "");
+    card.classList.add("on");
+    function decide(approved) {
+      document.getElementById("approveBtn").onclick = null;
+      document.getElementById("rejectBtn").onclick = null;
+      var finish = function (note) {
+        card.classList.remove("on");
+        setStatus([{ b: "Sarix" }, { t: " " + note }], dead);
+        if (done) { done(approved); }
+      };
+      if (window.SarixBridge) {
+        window.SarixBridge.approvalDecide(approved).then(
+          function () { finish(approved ? "approved" : "rejected"); },
+          function (err) {
+            finish("approval wired nahi: " + String(err && err.message || err));
+          });
+      } else {
+        finish("bridge nahi mila — approval kahin nahi gaya");
+      }
+    }
+    document.getElementById("approveBtn").onclick = function () { decide(true); };
+    document.getElementById("rejectBtn").onclick = function () { decide(false); };
+  }
+
+  /* Replay steps: [{x, y, label, kind, description, needs_approval}] */
+  function loadSteps(steps) {
+    if (!Array.isArray(steps) || dead) { return; }
+    if (timer) { clearTimeout(timer); }
+    stepList.textContent = "";
+    var rows = steps.map(function (step, i) {
+      var row = document.createElement("div");
+      row.textContent = (i + 1) + ". " + (step.label || step.kind || "step");
+      stepList.appendChild(row);
+      return row;
+    });
+    var i = 0;
+    function next() {
+      if (dead || i >= steps.length) {
+        if (!dead) {
+          setStatus([{ b: "Sarix" }, { t: " replay khatam (demo — asli click kahin nahi hota)" }]);
+        }
+        return;
+      }
+      var step = steps[i];
+      rows.forEach(function (r, j) { r.classList.toggle("now", j === i); });
+      moveTo(step.x, step.y, step.label || step.kind);
+      i += 1;
+      if (step.needs_approval) {
+        showApproval(step, function () { timer = setTimeout(next, 500); });
+      } else {
+        timer = setTimeout(next, 900);
+      }
+    }
+    next();
+  }
+
+  document.getElementById("playBtn").onclick = function () {
+    dead = false;
+    cursor.classList.remove("dead");
+    loadSteps([
+      { x: 180, y: 160, label: "file dhundho", kind: "file_find" },
+      { x: 420, y: 300, label: "report kholo", kind: "file_read" },
+      { x: 640, y: 420, label: "mail bhejo", kind: "mail_send",
+        description: "Report mail karna hai", needs_approval: true },
+      { x: 300, y: 520, label: "khatam", kind: "noop" }
+    ]);
+  };
+
+  document.getElementById("killBtn").onclick = function () {
+    if (window.SarixBridge) {
+      window.SarixBridge.stop("ghost demo se kill").then(
+        function () { kill("file trip ho gayi"); },
+        function (err) { kill("stop fail: " + String(err && err.message || err)); });
+    } else {
+      kill("bridge nahi mila");
+    }
+  };
+
+  window.addEventListener("message", function (ev) {
+    var data = ev.data || {};
+    if (data.type === "sarix:replay" && data.steps) { loadSteps(data.steps); }
+    else if (data.type === "sarix:kill") { kill(data.reason); }
+    else if (data.type === "sarix:ghost") {
+      if (data.visible === false) { hideGhost(); }
+      else { moveTo(data.x, data.y, data.label); }
+    }
+  });
+  document.addEventListener("sarix:replay", function (ev) {
+    if (ev.detail && ev.detail.steps) { loadSteps(ev.detail.steps); }
+  });
+
+  if (inTauri && window.SarixBridge) {
+    window.SarixBridge.onGhost(function (p) {
+      if (!p) { return; }
+      if (p.visible === false) { hideGhost(); }
+      else { moveTo(p.x, p.y, p.label); }
+    }).catch(function () { /* event na mile to status hi sach hai */ });
+    window.SarixBridge.onKill(function (p) {
+      kill(p && p.reason);
+    }).catch(function () { /* upar wala hi */ });
+    setStatus([{ b: "Sarix" }, { t: " Tauri ghost overlay — core signal ka intezaar" }]);
+  }
+
+  window.SarixGhost = {
+    loadSteps: loadSteps,
+    moveTo: moveTo,
+    hide: hideGhost,
+    kill: kill,
+    isDead: function () { return dead; }
+  };
+})();
+</script>
+</body>
+</html>

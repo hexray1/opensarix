@@ -1,0 +1,1 @@
+{"description":"Sarix Tauri 2 desktop shell. Build untested on the authoring VM (no cargo/rustc) — see README.md and ../docs/TAURI-BUILD.md.","devDependencies":{"@tauri-apps/cli":"^2.0.0"},"name":"sarix-desktop","private":true,"scripts":{"build":"tauri build","check":"cargo check --manifest-path src-tauri/Cargo.toml","dev":"tauri dev","tauri":"tauri"},"version":"0.1.0"}

@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sarix — Ghost Cursor</title>
+<style>
+  :root{
+    --bg:#050505; --panel:#0d0d0d; --panel2:#111110; --line:#262626;
+    --text:#f4f4f0; --muted:#9a9a92; --lime:#BFFF3C; --red:#ff3b30;
+    --amber:#ffb340;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--text)}
+  body{font-family:ui-sans-system,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+       min-height:100vh;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1180px;margin:0 auto;padding:36px 24px 56px}
+  header{display:flex;align-items:baseline;justify-content:space-between;gap:16px;flex-wrap:wrap}
+  .brand{font-size:15px;letter-spacing:.34em;text-transform:uppercase;color:var(--lime);font-weight:700}
+  .status{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+  .status b{color:var(--lime);font-weight:600}
+  h1{font-size:clamp(34px,6vw,58px);line-height:1.04;font-weight:650;letter-spacing:-.03em;margin:26px 0 10px}
+  h1 .lime{color:var(--lime)}
+  .sub{color:var(--muted);font-size:16px;line-height:1.55;max-width:680px;margin:0 0 28px}
+  .layout{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(280px,1fr);gap:18px;align-items:start}
+  @media (max-width:880px){.layout{grid-template-columns:1fr}}
+
+  /* ---- mock desktop stage ---- */
+  #stage{position:relative;background:#080808;border:1px solid var(--line);border-radius:18px;
+         min-height:520px;overflow:hidden}
+  .stage-bar{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--line);
+             color:var(--muted);font-size:12px;letter-spacing:.14em;text-transform:uppercase}
+  .stage-bar .dot{width:10px;height:10px;border-radius:50%;background:#2c2c2c}
+  .stage-bar .dot.lime{background:var(--lime)}
+  .stage-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:18px}
+  @media (max-width:560px){.stage-grid{grid-template-columns:1fr}}
+  .mock{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;min-height:150px}
+  .mock h3{margin:0 0 12px;font-size:11px;letter-spacing:.26em;text-transform:uppercase;color:var(--muted);font-weight:650}
+  .mock .row{display:flex;justify-content:space-between;gap:10px;padding:9px 10px;border-radius:9px;
+             font-size:14px;color:var(--text)}
+  .mock .row span:last-child{color:var(--muted);font-size:12px}
+  .mock .row.hit{background:rgba(191,255,60,.10)}
+  .mock .field{border:1px solid var(--line);border-radius:10px;padding:11px 12px;color:var(--muted);
+               font-size:14px;margin-bottom:10px;background:var(--panel2)}
+  .mock .field b{color:var(--text);font-weight:600}
+  .mock .btn{display:inline-block;border-radius:10px;padding:10px 18px;font-size:14px;font-weight:650;
+             border:1px solid var(--line);color:var(--text);background:var(--panel2)}
+  .mock .btn.lime{background:var(--lime);border-color:var(--lime);color:#0a0f00}
+  .mock .btn.danger{color:var(--red);border-color:#4a1712}
+  .mock p{margin:0 0 10px;color:var(--muted);font-size:14px;line-height:1.55}
+
+  /* ---- ghost cursor + highlight ring ---- */
+  #ghostCursor{position:absolute;left:0;top:0;width:34px;height:34px;pointer-events:none;z-index:30;
+               transform:translate(-6px,-4px);filter:drop-shadow(0 0 10px rgba(191,255,60,.55));
+               will-change:left,top}
+  #ghostCursor.dead{filter:grayscale(1) drop-shadow(0 0 8px rgba(255,59,48,.6));opacity:.75}
+  #ghostLabel{position:absolute;left:26px;top:24px;background:var(--lime);color:#0a0f00;font-size:11px;
+              font-weight:700;letter-spacing:.08em;padding:3px 8px;border-radius:99px;white-space:nowrap}
+  #ghostCursor.dead #ghostLabel{background:var(--red);color:#fff}
+  .trail{position:absolute;width:7px;height:7px;border-radius:50%;background:var(--lime);
+         pointer-events:none;z-index:29;opacity:.55;transition:opacity .6s ease,transform .6s ease}
+  #highlightRing{position:absolute;pointer-events:none;z-index:28;border:2px solid var(--lime);
+                 border-radius:14px;box-shadow:0 0 0 4px rgba(191,255,60,.14),0 0 26px rgba(191,255,60,.25);
+                 opacity:0;transition:opacity .25s ease,left .45s ease,top .45s ease,width .45s ease,height .45s ease}
+  #highlightRing.show{opacity:1}
+  #highlightRing.bad{border-color:var(--red);box-shadow:0 0 0 4px rgba(255,59,48,.14)}
+  #highlightRing.wait{border-color:var(--amber);box-shadow:0 0 0 4px rgba(255,179,64,.14)}
+  .click-pulse{position:absolute;width:14px;height:14px;border:2px solid var(--lime);border-radius:50%;
+               pointer-events:none;z-index:31;transform:translate(-50%,-50%);
+               animation:pulse .55s ease-out forwards}
+  @keyframes pulse{from{opacity:.95;scale:.4}to{opacity:0;scale:3.2}}
+
+  /* ---- side: steps + approval ---- */
+  .side{display:flex;flex-direction:column;gap:18px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px}
+  .card h2{margin:0 0 6px;font-size:11px;letter-spacing:.28em;text-transform:uppercase;color:var(--muted);font-weight:650}
+  #summary{font-size:15px;line-height:1.55;margin:6px 0 0;min-height:22px}
+  #summary .ok{color:var(--lime)} #summary .err{color:var(--red)} #summary .warn{color:var(--amber)}
+  #elapsed{font-variant-numeric:tabular-nums;color:var(--muted);font-size:13px}
+  ol#stepList{list-style:none;margin:10px 0 0;padding:0}
+  ol#stepList li{display:flex;gap:12px;align-items:flex-start;padding:11px 2px;border-top:1px solid var(--line);
+                 opacity:.55;transition:opacity .3s ease}
+  ol#stepList li.active{opacity:1}
+  ol#stepList li.done{opacity:.85}
+  ol#stepList li.fail{opacity:1}
+  .sdot{flex:0 0 auto;width:11px;height:11px;border-radius:50%;margin-top:5px;border:2px solid var(--muted)}
+  li.active .sdot{border-color:var(--lime);background:var(--lime)}
+  li.done .sdot{border-color:var(--lime)}
+  li.fail .sdot{border-color:var(--red);background:var(--red)}
+  li.wait .sdot{border-color:var(--amber);background:var(--amber)}
+  .sbody{flex:1;min-width:0}
+  .stitle{font-size:14px;font-weight:600;line-height:1.4;overflow-wrap:anywhere}
+  .smeta{font-size:12px;color:var(--muted);line-height:1.5;margin-top:2px;overflow-wrap:anywhere}
+  .progress{height:5px;background:#1c1c1c;border-radius:99px;overflow:hidden;margin-top:14px}
+  #progressBar{height:100%;width:0;background:var(--lime);border-radius:99px;transition:width .4s ease}
+
+  #approvalCard{display:none;border-color:var(--amber)}
+  #approvalCard.show{display:block}
+  #approvalCard h2{color:var(--amber)}
+  #approvalText{font-size:15px;line-height:1.55;margin:6px 0 4px;overflow-wrap:anywhere}
+  .approval-note{font-size:12px;color:var(--muted);line-height:1.55;margin:0 0 14px}
+  .approval-btns{display:flex;gap:10px;flex-wrap:wrap}
+
+  /* ---- controls + JSON ---- */
+  .controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:18px}
+  button{min-height:50px;border-radius:13px;border:1px solid var(--line);cursor:pointer;font-size:15px;
+         font-weight:650;padding:0 22px;background:var(--panel);color:var(--text);
+         transition:transform .15s ease,opacity .15s ease,border-color .15s ease}
+  button:active{transform:scale(.98)}
+  button:disabled{opacity:.45;cursor:default}
+  #playBtn,#approveBtn{background:var(--lime);border-color:var(--lime);color:#0a0f00}
+  #rejectBtn{color:var(--red);border-color:#4a1712}
+  #killBtn{background:var(--red);border-color:var(--red);color:#fff;letter-spacing:.05em}
+  #killBtn.tripped{background:#2a0a08;color:var(--red)}
+  .hint{font-size:13px;color:var(--muted);line-height:1.55}
+  details{margin-top:20px;border:1px solid var(--line);border-radius:16px;background:var(--panel);padding:16px 18px}
+  summary{cursor:pointer;font-size:13px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);font-weight:650}
+  details p{color:var(--muted);font-size:13px;line-height:1.65}
+  details code{color:var(--lime)}
+  #jsonInput{width:100%;min-height:170px;background:#080808;border:1px solid var(--line);border-radius:12px;
+             color:var(--text);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+             font-size:13px;line-height:1.55;padding:14px;outline:none;resize:vertical}
+  #jsonInput:focus{border-color:var(--lime)}
+  #jsonError{color:var(--red);font-size:13px;min-height:18px;margin:8px 0 0}
+  footer{margin-top:44px;padding-top:18px;border-top:1px solid var(--line);color:var(--muted);
+         font-size:13px;line-height:1.65}
+  footer b{color:var(--text)}
+  @media (prefers-reduced-motion:reduce){
+    #highlightRing,.trail,#progressBar,ol#stepList li,button{transition:none}
+    .click-pulse{animation:none;opacity:0}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">Sarix</div>
+    <div class="status" id="modeStatus">Ghost cursor · <b>demo (mock screen)</b></div>
+  </header>
+
+  <h1>Ghost <span class="lime">Cursor</span></h1>
+  <p class="sub">Sarix kaam karte hue kahan click karega, ye pehle dikhta hai —
+     cursor step by step chalta hai, target par ring lagti hai, aur bhejne /
+     delete / pay jaise step par approval card ruk kar poochta hai.
+     Ye demo mock screen hai: asli click kahin nahi hota.</p>
+
+  <div class="layout">
+    <div>
+      <div id="stage" aria-label="Mock desktop screen">
+        <div class="stage-bar"><span class="dot lime"></span><span class="dot"></span><span class="dot"></span>
+          <span>Mock screen — asli desktop nahi</span></div>
+        <div class="stage-grid">
+          <div class="mock" id="target-files">
+            <h3>Files · sandbox</h3>
+            <div class="row" id="target-file-find"><span>report-2026.txt</span><span>2 KB</span></div>
+            <div class="row"><span>notes.md</span><span>1 KB</span></div>
+            <div class="row" id="target-file-rename"><span>invoice-final.pdf</span><span>88 KB</span></div>
+            <div class="row" id="target-file-delete"><span>purani-copy.tmp</span><span>trash?</span></div>
+          </div>
+          <div class="mock" id="target-web">
+            <h3>Web · extract</h3>
+            <div class="field" id="target-web-fetch"><b>example.com</b> — page kholo</div>
+            <p id="target-web-extract">Page ka text yahan niklega. Sirf padhna hai,
+               form submit approval ke bina kabhi nahi.</p>
+          </div>
+          <div class="mock" id="target-mail">
+            <h3>Mail · draft</h3>
+            <div class="field" id="target-mail-draft">Draft: <b>Report taiyaar hai</b></div>
+            <span class="btn lime" id="target-mail-send">Send</span>
+            <span class="btn" id="target-noop">Verify</span>
+          </div>
+          <div class="mock" id="target-pay-box">
+            <h3>Payment</h3>
+            <p>Pay kabhi auto nahi. Har baar tumhari haan, har baar card.</p>
+            <span class="btn danger" id="target-pay">Pay now</span>
+          </div>
+        </div>
+        <div id="highlightRing"></div>
+        <div id="ghostCursor" aria-hidden="true">
+          <svg width="34" height="34" viewBox="0 0 34 34">
+            <path d="M8 3 L27 17 L18.5 19.5 L23 29 L18.5 31 L14 21.5 L8 27 Z"
+                  fill="#BFFF3C" stroke="#050505" stroke-width="1.6" stroke-linejoin="round"/>
+          </svg>
+          <span id="ghostLabel">Sarix</span>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button type="button" id="playBtn">▶ Play demo</button>
+        <button type="button" id="pauseBtn" disabled>Pause</button>
+        <button type="button" id="replayBtn" disabled>Replay</button>
+        <button type="button" id="killBtn" aria-label="Kill switch — sab roko">■ Kill switch</button>
+        <span class="hint" id="elapsed">0.0s</span>
+      </div>
+      <p class="hint">Kill switch dabate hi cursor wahin rukega. Asli system me ye
+        Python core ka file-based kill switch trip karta hai — is demo page par
+        sirf animation rukti hai, sach yahi hai.</p>
+    </div>
+
+    <div class="side">
+      <section class="card" aria-live="polite">
+        <h2>Task steps</h2>
+        <p id="summary">Play dabao — cursor har step par jayega.</p>
+        <ol id="stepList"></ol>
+        <div class="progress"><div id="progressBar"></div></div>
+      </section>
+
+      <section class="card" id="approvalCard" role="alertdialog" aria-labelledby="approvalTitle">
+        <h2 id="approvalTitle">Approval chahiye</h2>
+        <p id="approvalText"></p>
+        <p class="approval-note">Ye approval card mock hai — Approve dabane se
+          sirf demo aage badhega, asli mail / delete / pay nahi hoga.</p>
+        <div class="approval-btns">
+          <button type="button" id="approveBtn">Approve</button>
+          <button type="button" id="rejectBtn">Reject</button>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <details>
+    <summary>Replay JSON — apne steps chalao</summary>
+    <p>Replay timeline se judne layak format: ya to steps ki array, ya
+       <code>{"steps": [...]}</code>. Har step Sarix StepResult shape me ho sakta hai —
+       <code>{"ok": true, "action": {"kind": "mail_send", "description": "..."},
+       "output": "...", "seconds": 0.5}</code> — ya flat
+       <code>{"kind": "...", "description": "..."}</code>.
+       Optional: <code>"x"</code>/<code>"y"</code> (stage ke 0–100 percent),
+       <code>"target"</code> (element id), <code>"needs_approval": true</code>.
+       <code>mail_send</code>, <code>file_delete</code> aur <code>pay</code> par
+       approval card apne aap rukega. Code se jodna ho to
+       <code>window.SarixGhost.loadSteps(steps)</code> ya
+       <code>postMessage({type: "sarix:replay", steps}, "*")</code> bhejo.</p>
+    <textarea id="jsonInput" spellcheck="false" aria-label="Replay steps JSON"></textarea>
+    <p id="jsonError"></p>
+    <div class="controls" style="margin-top:6px">
+      <button type="button" id="loadJsonBtn">JSON load karo aur chalao</button>
+      <button type="button" id="sampleBtn">Sample wapas lao</button>
+    </div>
+  </details>
+
+  <footer>
+    <b>Sarix</b> · Wave 2 ghost cursor demo · Kaala + acid lime, koi external
+    CDN nahi, sab isi file me. Asli screen par yehi cursor Tauri shell ki
+    transparent ghost window se aayega (<code>desktop/README.md</code> —
+    build abhi untested hai, wahan sach likha hai).
+  </footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var stage = document.getElementById("stage");
+  var cursor = document.getElementById("ghostCursor");
+  var ring = document.getElementById("highlightRing");
+  var stepList = document.getElementById("stepList");
+  var summary = document.getElementById("summary");
+  var elapsedEl = document.getElementById("elapsed");
+  var progressBar = document.getElementById("progressBar");
+  var playBtn = document.getElementById("playBtn");
+  var pauseBtn = document.getElementById("pauseBtn");
+  var replayBtn = document.getElementById("replayBtn");
+  var killBtn = document.getElementById("killBtn");
+  var approvalCard = document.getElementById("approvalCard");
+  var approvalText = document.getElementById("approvalText");
+  var approveBtn = document.getElementById("approveBtn");
+  var rejectBtn = document.getElementById("rejectBtn");
+  var jsonInput = document.getElementById("jsonInput");
+  var jsonError = document.getElementById("jsonError");
+  var reduced = window.matchMedia &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  var APPROVAL_KINDS = {mail_send:true, file_delete:true, pay:true};
+  var KIND_TARGET = {
+    file_find:"target-file-find", file_read:"target-file-find",
+    file_list:"target-files", file_write:"target-files",
+    file_rename:"target-file-rename", file_delete:"target-file-delete",
+    web_fetch:"target-web-fetch", web_extract:"target-web-extract",
+    mail_draft:"target-mail-draft", mail_send:"target-mail-send",
+    pay:"target-pay", noop:"target-noop", stop:"target-noop"
+  };
+
+  var SAMPLE_STEPS = [
+    {ok:true, seconds:0.4, output:"report-2026.txt mili (demo)",
+     action:{kind:"file_find", description:"Sandbox me report file dhundho"}},
+    {ok:true, seconds:0.3, output:"3 line padhi gayi (demo)",
+     action:{kind:"file_read", description:"File padho aur summary banao"}},
+    {ok:true, seconds:0.5, output:"Draft bana, bheja nahi gaya (demo)",
+     action:{kind:"mail_draft", description:"Mail draft taiyaar karo"}},
+    {ok:true, seconds:0.4, output:"Approval ke baad hi bhejega (demo)",
+     action:{kind:"mail_send", description:"Mail bhejo — approval chahiye"}},
+    {ok:true, seconds:0.2, output:"Replay complete (demo)",
+     action:{kind:"noop", description:"Verify: har step audit me likha gaya"}}
+  ];
+
+  /* ---- state ---- */
+  var steps = [], generation = 0, playing = false, paused = false, killed = false;
+  var cursorPos = {x:40, y:90}, currentTargetEl = null, approvalResolve = null;
+  var startedAt = 0, elapsedTimer = null;
+
+  function normStep(raw){
+    raw = raw || {};
+    var action = raw.action || {};
+    var kind = action.kind || raw.kind || "noop";
+    return {
+      kind: kind,
+      description: action.description || raw.description || kind,
+      output: raw.output || raw.error || "",
+      ok: raw.ok !== false,
+      seconds: (typeof raw.seconds === "number") ? raw.seconds : 0.4,
+      x: (typeof raw.x === "number") ? raw.x : null,
+      y: (typeof raw.y === "number") ? raw.y : null,
+      target: raw.target || KIND_TARGET[kind] || "target-noop",
+      needsApproval: raw.needs_approval === true || raw.needsApproval === true ||
+                     !!APPROVAL_KINDS[kind]
+    };
+  }
+  function normSteps(input){
+    var list = Array.isArray(input) ? input :
+               (input && Array.isArray(input.steps)) ? input.steps : null;
+    if(!list) throw new Error("JSON me steps array nahi mila — array ya {\"steps\":[...]} do.");
+    if(!list.length) throw new Error("Steps khaali hain — kam se kam ek step do.");
+    return list.map(normStep);
+  }
+
+  function setSummary(text, cls){
+    summary.textContent = "";
+    var span = document.createElement("span");
+    if(cls) span.className = cls;
+    span.textContent = text;
+    summary.appendChild(span);
+  }
+  function renderSteps(){
+    stepList.textContent = "";
+    steps.forEach(function(step){
+      var li = document.createElement("li");
+      var dot = document.createElement("span"); dot.className = "sdot";
+      var body = document.createElement("span"); body.className = "sbody";
+      var title = document.createElement("span"); title.className = "stitle";
+      title.textContent = step.description;
+      var meta = document.createElement("div"); meta.className = "smeta";
+      meta.textContent = [step.kind,
+        step.needsApproval ? "approval chahiye" : "",
+        step.output].filter(Boolean).join(" · ");
+      body.appendChild(title); body.appendChild(meta);
+      li.appendChild(dot); li.appendChild(body);
+      stepList.appendChild(li);
+    });
+    progressBar.style.width = "0%";
+  }
+  function markStep(i, cls){
+    var li = stepList.children[i];
+    if(li) li.className = cls;
+    progressBar.style.width = steps.length ?
+      Math.round(((cls === "done" || cls === "fail") ? i + 1 : i) / steps.length * 100) + "%" : "0%";
+  }
+
+  function placeCursor(x, y, trail){
+    cursorPos = {x:x, y:y};
+    cursor.style.left = x + "px";
+    cursor.style.top = y + "px";
+    if(trail && !reduced){
+      var dot = document.createElement("span");
+      dot.className = "trail";
+      dot.style.left = (x + 2) + "px"; dot.style.top = (y + 2) + "px";
+      stage.appendChild(dot);
+      requestAnimationFrame(function(){
+        dot.style.opacity = "0"; dot.style.transform = "scale(.3)";
+      });
+      setTimeout(function(){ dot.remove(); }, 700);
+    }
+  }
+  function targetPoint(step){
+    if(step.x !== null && step.y !== null){
+      return {x: stage.clientWidth * step.x / 100,
+              y: stage.clientHeight * step.y / 100, el:null};
+    }
+    var el = document.getElementById(step.target) ||
+             document.getElementById("target-noop");
+    var s = stage.getBoundingClientRect(), r = el.getBoundingClientRect();
+    return {x: r.left - s.left + r.width / 2,
+            y: r.top - s.top + r.height / 2, el: el};
+  }
+  function showRing(step, mode){
+    var pt = targetPoint(step);
+    if(pt.el){
+      var s = stage.getBoundingClientRect(), r = pt.el.getBoundingClientRect();
+      ring.style.left = (r.left - s.left - 6) + "px";
+      ring.style.top = (r.top - s.top - 6) + "px";
+      ring.style.width = (r.width + 12) + "px";
+      ring.style.height = (r.height + 12) + "px";
+    } else {
+      ring.style.left = (pt.x - 34) + "px"; ring.style.top = (pt.y - 34) + "px";
+      ring.style.width = "68px"; ring.style.height = "68px";
+    }
+    ring.className = "show" + (mode ? " " + mode : "");
+    ring.id = "highlightRing";
+    currentTargetEl = pt.el;
+    return pt;
+  }
+  function hideRing(){ ring.className = ""; ring.id = "highlightRing"; }
+
+  function alive(gen){ return gen === generation && !killed; }
+  function wait(ms, gen){
+    return new Promise(function(resolve){
+      var left = reduced ? 0 : ms, last = performance.now();
+      (function stepWait(now){
+        if(!alive(gen)){ resolve(false); return; }
+        if(!paused) left -= (now - last);
+        last = now;
+        if(left <= 0){ resolve(true); return; }
+        requestAnimationFrame(stepWait);
+      })(performance.now());
+    });
+  }
+  function moveCursor(to, gen){
+    return new Promise(function(resolve){
+      var from = {x:cursorPos.x, y:cursorPos.y};
+      var dist = Math.hypot(to.x - from.x, to.y - from.y);
+      var dur = reduced ? 0 : Math.min(1100, Math.max(420, dist * 1.6));
+      if(dur === 0){ placeCursor(to.x, to.y, false); resolve(alive(gen)); return; }
+      var doneMs = 0, last = performance.now(), trailAt = 0;
+      (function frame(now){
+        if(!alive(gen)){ resolve(false); return; }
+        if(!paused){
+          doneMs += now - last;
+          var t = Math.min(1, doneMs / dur);
+          var e = t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3) / 2; /* easeInOutCubic */
+          var arc = Math.sin(t * Math.PI) * Math.min(36, dist * .12);
+          placeCursor(from.x + (to.x - from.x) * e,
+                      from.y + (to.y - from.y) * e - arc,
+                      now - trailAt > 55);
+          if(now - trailAt > 55) trailAt = now;
+          if(t >= 1){ placeCursor(to.x, to.y, false); resolve(true); return; }
+        }
+        last = now;
+        requestAnimationFrame(frame);
+      })(performance.now());
+    });
+  }
+  function clickPulse(x, y){
+    if(reduced) return;
+    var p = document.createElement("span");
+    p.className = "click-pulse";
+    p.style.left = x + "px"; p.style.top = y + "px";
+    stage.appendChild(p);
+    setTimeout(function(){ p.remove(); }, 600);
+  }
+  function askApproval(step){
+    return new Promise(function(resolve){
+      approvalResolve = resolve;
+      approvalText.textContent = step.description + "  (" + step.kind + ")";
+      approvalCard.className = "card show";
+      approvalCard.id = "approvalCard";
+      approveBtn.focus();
+    });
+  }
+  function settleApproval(approved){
+    approvalCard.className = "card";
+    approvalCard.id = "approvalCard";
+    if(approvalResolve){ var r = approvalResolve; approvalResolve = null; r(approved); }
+  }
+
+  function startElapsed(){
+    startedAt = performance.now();
+    clearInterval(elapsedTimer);
+    elapsedTimer = setInterval(function(){
+      if(!paused)
+        elapsedEl.textContent = ((performance.now() - startedAt) / 1000).toFixed(1) + "s";
+    }, 100);
+  }
+  function stopElapsed(){ clearInterval(elapsedTimer); }
+
+  function setControls(){
+    playBtn.disabled = playing;
+    pauseBtn.disabled = !playing;
+    pauseBtn.textContent = paused ? "Resume" : "Pause";
+    replayBtn.disabled = playing || !steps.length;
+  }
+
+  function play(){
+    if(!steps.length) loadSteps(SAMPLE_STEPS);
+    var gen = ++generation;
+    killed = false; paused = false; playing = true;
+    cursor.classList.remove("dead");
+    killBtn.classList.remove("tripped");
+    killBtn.textContent = "■ Kill switch";
+    settleApproval(false);
+    renderSteps(); setControls(); startElapsed();
+    placeCursor(40, 90, false); hideRing();
+    setSummary("Chal raha hai — cursor har step par jayega…");
+
+    (async function(){
+      for(var i = 0; i < steps.length; i++){
+        var step = steps[i];
+        markStep(i, "active");
+        var pt = showRing(step, step.needsApproval ? "wait" : "");
+        if(!await moveCursor(pt, gen)) return;
+        if(step.needsApproval){
+          markStep(i, "wait");
+          setSummary("Approval ka intezaar — card par haan ya na bolo.", "warn");
+          var approved = await askApproval(step);
+          if(!alive(gen)) return;
+          if(!approved){
+            markStep(i, "fail"); showRing(step, "bad");
+            finish(false, "Reject kiya gaya — step roka gaya, aage kuch nahi hua. (demo)");
+            return;
+          }
+          markStep(i, "active"); showRing(step, "");
+          setSummary("Approval mila (mock) — demo aage badh raha hai.");
+        }
+        clickPulse(pt.x, pt.y);
+        if(!await wait(Math.min(1400, Math.max(380, step.seconds * 1000)), gen)) return;
+        if(!step.ok){
+          markStep(i, "fail"); showRing(step, "bad");
+          finish(false, "Step fail hua: " + step.description +
+                        (step.output ? " — " + step.output : "") + " (demo)");
+          return;
+        }
+        markStep(i, "done");
+      }
+      finish(true, "Replay khatam — " + steps.length +
+                   " step, sab mock screen par. Asli kaam nahi hua, ye demo tha.");
+    })();
+  }
+  function finish(ok, text){
+    playing = false; paused = false;
+    stopElapsed(); setControls();
+    if(ok) hideRing();
+    setSummary(text, ok ? "ok" : "err");
+  }
+  function kill(){
+    killed = true; generation++;
+    playing = false; paused = false;
+    settleApproval(false);
+    stopElapsed(); setControls();
+    cursor.classList.add("dead");
+    killBtn.classList.add("tripped");
+    killBtn.textContent = "■ Stopped — kill switch tripped";
+    var active = stepList.querySelector("li.active, li.wait");
+    if(active) active.className = "fail";
+    hideRing();
+    setSummary("Kill switch tripped — cursor wahin ruka. Demo page par sirf " +
+               "animation ruki; asli system me Python core ka kill switch trip hota hai.", "err");
+  }
+  function loadSteps(input){
+    steps = normSteps(input);
+    generation++; playing = false; paused = false; killed = false;
+    settleApproval(false); stopElapsed();
+    cursor.classList.remove("dead");
+    killBtn.classList.remove("tripped");
+    killBtn.textContent = "■ Kill switch";
+    renderSteps(); setControls(); hideRing();
+    elapsedEl.textContent = "0.0s";
+    setSummary(steps.length + " step load hue — Play dabao.");
+    return steps.length;
+  }
+
+  playBtn.addEventListener("click", play);
+  replayBtn.addEventListener("click", play);
+  var pausedAt = 0;
+  pauseBtn.addEventListener("click", function(){
+    if(!playing) return;
+    paused = !paused;
+    if(paused) pausedAt = performance.now();
+    else startedAt += performance.now() - pausedAt;
+    setControls();
+    if(paused) setSummary("Pause — cursor wahin khada hai.", "warn");
+  });
+  killBtn.addEventListener("click", kill);
+  approveBtn.addEventListener("click", function(){ settleApproval(true); });
+  rejectBtn.addEventListener("click", function(){ settleApproval(false); });
+
+  function fillSample(){
+    jsonInput.value = JSON.stringify({steps: SAMPLE_STEPS}, null, 2);
+    jsonError.textContent = "";
+  }
+  document.getElementById("sampleBtn").addEventListener("click", fillSample);
+  document.getElementById("loadJsonBtn").addEventListener("click", function(){
+    try{
+      var parsed = JSON.parse(jsonInput.value);
+      loadSteps(parsed);
+      jsonError.textContent = "";
+      play();
+    }catch(err){
+      jsonError.textContent = "JSON nahi chala: " + err.message;
+    }
+  });
+
+  /* Replay timeline / overlay se judne ke raaste. */
+  window.SarixGhost = {
+    loadSteps: loadSteps,
+    play: play,
+    kill: kill,
+    getState: function(){
+      return {playing: playing, paused: paused, killed: killed,
+              stepCount: steps.length};
+    }
+  };
+  window.addEventListener("message", function(ev){
+    var data = ev.data || {};
+    if(data.type === "sarix:replay" && data.steps){
+      try{ loadSteps(data.steps); if(data.autoplay !== false) play(); }
+      catch(err){ setSummary("Replay JSON nahi chala: " + err.message, "err"); }
+    } else if(data.type === "sarix:kill"){
+      kill();
+    }
+  });
+  document.addEventListener("sarix:replay", function(ev){
+    var detail = ev.detail || {};
+    try{ loadSteps(detail.steps || detail); play(); }
+    catch(err){ setSummary("Replay JSON nahi chala: " + err.message, "err"); }
+  });
+
+  fillSample();
+  loadSteps(SAMPLE_STEPS);
+  placeCursor(40, 90, false);
+})();
+</script>
+</body>
+</html>

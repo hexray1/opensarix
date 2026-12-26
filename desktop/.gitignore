@@ -1,0 +1,6 @@
+# Tauri / Rust build output — kabhi commit nahi
+node_modules/
+src-tauri/target/
+src-tauri/gen/
+# scripts/build-desktop.sh ki staging copy (ui/ + frontend/ overlay)
+dist-frontend/

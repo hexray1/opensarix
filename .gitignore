@@ -1,0 +1,43 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+env/
+
+# Test / coverage
+.coverage
+htmlcov/
+.pytest_cache/
+
+# Sarix runtime state — never commit user data, logs, or sandbox contents
+sandbox/
+*.db
+*.sqlite
+*.sqlite3
+audit*.log
+*.jsonl
+killswitch*
+.trash/
+trash/
+
+# Secrets — keys live in environment variables only
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials*.json
+secrets/
+
+# Editors / OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
