@@ -132,7 +132,9 @@ class PolicyEngine:
             if not isinstance(value, str) or not value:
                 continue
             if _SECRET_PATH_RE.search(value) and kind in (
-                    "file_read", "read", "file_write", "write", "web_fetch", "fetch"):
+                    "file_read", "read", "file_write", "write", "web_fetch", "fetch",
+                    "file_list", "file_find", "web_extract", "file_rename", "rename",
+                    "mail_draft", "file_delete", "delete"):
                 return _decision(False, "T5", False,
                                  f"{kind} on a credential/secret file is blocked (T5)")
             if _AUDIT_OR_POLICY_PATH_RE.search(value) and kind in (
