@@ -1,0 +1,279 @@
+# OpenSarix publish workflow — MANUAL ONLY, tag-verified.
+#
+# Sachha haal: ye workflow kabhi auto-publish nahi karta.
+#   - Sirf workflow_dispatch trigger hai. Push, tag push, GitHub
+#     release, ya schedule par kuch publish NAHI hota.
+#   - Maintainer haath se tag deta hai (jaise v0.1.0) aur tick karta
+#     hai ki kaunsi registry par jaye: PyPI, TestPyPI (rehearsal),
+#     npm. Kuch tick nahi = verify job fail, kuch publish nahi.
+#   - Har publish job ek GitHub environment (pypi / testpypi / npm)
+#     ke peeche hai. Un environments par required reviewers lagana
+#     maintainer ka one-time setup hai (docs/PACKAGES.md) — dispatch
+#     ke baad approval bhi alag se dena padta hai.
+#   - PyPI aur npm dono OIDC trusted publishing se jaate hain:
+#     koi long-lived registry token secret me nahi rakha jata.
+#     PyPI pending publisher + npm trusted publisher ki exact
+#     settings docs/PACKAGES.md me hain.
+#   - npm job packages/typescript/ ko target karta hai (package
+#     repo me hai: opensarix 0.1.0, zero dependency). Verify job
+#     name/version/private check karta hai — match nahi to workflow
+#     wahin fail, publish tak pahunchega hi nahi.
+#     Pehla npm publish manual bootstrap hai (npm trusted publisher
+#     sirf existing package par lagta hai) — detail PACKAGES.md me.
+#   - GitHub Packages ka job jaan-bujh kar NAHI hai: wahan sirf
+#     scoped naam (@hexray1/opensarix) chalta hai, mirror ka faisla
+#     alag se hoga. Raasta PACKAGES.md me likha hai.
+
+name: Publish packages (manual only)
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to publish from (e.g. v0.1.0). Must already exist and match the versions in the tree."
+        required: true
+        type: string
+      publish_pypi:
+        description: "Publish Python package 'opensarix' to PyPI"
+        required: false
+        type: boolean
+        default: false
+      publish_testpypi:
+        description: "Rehearse Python package 'opensarix' on TestPyPI"
+        required: false
+        type: boolean
+        default: false
+      publish_npm:
+        description: "Publish npm package 'opensarix' from packages/typescript"
+        required: false
+        type: boolean
+        default: false
+
+# Default: read-only. id-token: write sirf publish jobs ko milta hai.
+permissions:
+  contents: read
+
+# Ek tag ki do publish runs ek saath nahi; chalti run cancel bhi nahi hogi.
+concurrency:
+  group: publish-${{ inputs.tag }}
+  cancel-in-progress: false
+
+env:
+  PYTHONUTF8: "1"
+
+jobs:
+  verify:
+    name: Verify tag and versions
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # Tag exist nahi karta to checkout yahin fail — aage kuch nahi chalega.
+      - name: Checkout release tag
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag }}
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Tag, version aur package naam match karo
+        env:
+          TAG: ${{ inputs.tag }}
+          PUBLISH_PYPI: ${{ inputs.publish_pypi }}
+          PUBLISH_TESTPYPI: ${{ inputs.publish_testpypi }}
+          PUBLISH_NPM: ${{ inputs.publish_npm }}
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          import pathlib
+          import re
+          import sys
+          import tomllib
+
+          tag = os.environ["TAG"].strip()
+          want_pypi = os.environ["PUBLISH_PYPI"] == "true"
+          want_testpypi = os.environ["PUBLISH_TESTPYPI"] == "true"
+          want_npm = os.environ["PUBLISH_NPM"] == "true"
+
+          def fail(msg):
+              print(f"VERIFY FAIL: {msg}")
+              sys.exit(1)
+
+          if not (want_pypi or want_testpypi or want_npm):
+              fail("koi registry select nahi hui — kam se kam ek tick karo.")
+
+          match = re.fullmatch(r"v(\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?)", tag)
+          if not match:
+              fail(f"tag '{tag}' vX.Y.Z format me nahi hai.")
+          version = match.group(1)
+
+          pyproject = tomllib.loads(pathlib.Path("pyproject.toml").read_text())
+          project = pyproject["project"]
+          if project["name"] != "opensarix":
+              fail(f"pyproject name '{project['name']}' hai, 'opensarix' chahiye.")
+          if project["version"] != version:
+              fail(f"pyproject version {project['version']} != tag version {version}.")
+
+          init_text = pathlib.Path("sarix/__init__.py").read_text()
+          init_match = re.search(r'__version__\s*=\s*"([^"]+)"', init_text)
+          if not init_match or init_match.group(1) != version:
+              fail("sarix/__init__.py ka __version__ tag se match nahi karta.")
+
+          print(f"Python: opensarix {version} (tag {tag}) OK")
+
+          if want_npm:
+              pkg_path = pathlib.Path("packages/typescript/package.json")
+              if not pkg_path.is_file():
+                  fail("packages/typescript/package.json nahi hai — "
+                       "TypeScript package abhi bana hi nahi, npm publish ruk gaya.")
+              pkg = json.loads(pkg_path.read_text())
+              if pkg.get("name") != "opensarix":
+                  fail(f"npm package name '{pkg.get('name')}' hai, 'opensarix' chahiye.")
+              if pkg.get("version") != version:
+                  fail(f"npm version {pkg.get('version')} != tag version {version}.")
+              if pkg.get("private"):
+                  fail("npm package private marked hai — publish nahi hoga.")
+              print(f"npm: opensarix {version} (packages/typescript) OK")
+
+          targets = [name for name, wanted in
+                     [("PyPI", want_pypi), ("TestPyPI", want_testpypi),
+                      ("npm", want_npm)] if wanted]
+          print(f"VERIFY PASS — targets: {', '.join(targets)}")
+          PY
+
+  build-python:
+    name: Build Python distributions
+    needs: verify
+    if: ${{ inputs.publish_pypi || inputs.publish_testpypi }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout release tag
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag }}
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # Build tooling sirf is job me; Sarix core khud zero-dependency hai.
+      - name: Build sdist + wheel
+        run: |
+          python -m pip install --upgrade pip build twine
+          python -m build
+          python -m twine check dist/*
+          ls -l dist/
+
+      - name: Upload distributions
+        uses: actions/upload-artifact@v4
+        with:
+          name: python-dist
+          path: dist/
+          if-no-files-found: error
+
+  publish-testpypi:
+    name: Publish to TestPyPI (rehearsal)
+    needs: build-python
+    if: ${{ inputs.publish_testpypi }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: testpypi
+      url: https://test.pypi.org/project/opensarix
+    permissions:
+      # Trusted publishing ke liye mandatory; sirf is job ko.
+      id-token: write
+    steps:
+      - name: Download distributions
+        uses: actions/download-artifact@v4
+        with:
+          name: python-dist
+          path: dist/
+
+      - name: Publish to TestPyPI (trusted publishing, no token)
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          repository-url: https://test.pypi.org/legacy/
+
+  publish-pypi:
+    name: Publish to PyPI
+    needs: build-python
+    if: ${{ inputs.publish_pypi }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: pypi
+      url: https://pypi.org/project/opensarix
+    permissions:
+      # Trusted publishing ke liye mandatory; sirf is job ko.
+      id-token: write
+    steps:
+      - name: Download distributions
+        uses: actions/download-artifact@v4
+        with:
+          name: python-dist
+          path: dist/
+
+      - name: Publish to PyPI (trusted publishing, no token)
+        uses: pypa/gh-action-pypi-publish@release/v1
+
+  publish-npm:
+    name: Publish to npm
+    needs: verify
+    if: ${{ inputs.publish_npm }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: npm
+      url: https://www.npmjs.com/package/opensarix
+    permissions:
+      contents: read
+      # npm trusted publishing (OIDC) + provenance ke liye mandatory.
+      id-token: write
+    defaults:
+      run:
+        working-directory: packages/typescript
+    steps:
+      - name: Checkout release tag
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag }}
+
+      # Trusted publishing: npm CLI >= 11.5.1, Node >= 22.14.0,
+      # GitHub-hosted runner. Node 24 dono shartein poori karta hai.
+      # Release build me cache nahi (npm docs ki salah).
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          registry-url: "https://registry.npmjs.org"
+          package-manager-cache: false
+
+      - name: Tool versions dikhao
+        run: |
+          node --version
+          npm --version
+
+      - name: Install dependencies (lockfile hai to npm ci)
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci
+          else
+            echo "package-lock.json nahi hai — install skip, sirf package contents publish honge."
+          fi
+
+      - name: Build + test (scripts hain to)
+        run: |
+          npm run build --if-present
+          npm test --if-present
+
+      # NODE_AUTH_TOKEN jaan-bujh kar set NAHI hai: token maujood ho to
+      # npm OIDC trusted publishing ko chhod kar token use karta hai.
+      # Provenance trusted publishing par automatic banta hai.
+      - name: Publish to npm (trusted publishing, no token)
+        run: npm publish --access public
