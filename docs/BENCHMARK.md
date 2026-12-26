@@ -1,10 +1,43 @@
-# Sarix Benchmark — Wave 3 (lane 10)
+# Sarix Benchmark
 
-Offline/local only. No network task, no model spend: provider env keys
-(`NVIDIA_API_KEY`, `GEMINI_API_KEY`, `OPENAI_API_KEY`,
-`OPENROUTER_API_KEY`, `OLLAMA_HOST`) are cleared during every run and
-restored afterwards. A failed task is a result with the real error in
-`detail` — never skipped, never rounded up.
+**OpenSarix — Rule Every Screen.** Numbers you can rerun, not numbers
+you have to trust.
+
+The Sarix benchmark is **171 offline tasks** covering intent parsing,
+policy decisions, sandboxed files, browser extraction, memory, skills,
+safety, vision, routing, audit, OSWorld-style task format, and
+agent-compare reporting. It runs with one command, touches no network,
+and spends no model tokens:
+
+```bash
+python3 -m sarix.bench_osworld
+```
+
+## Measured result
+
+| Metric | Result (26 Dec 2026, Linux, Python 3.12) |
+|---|---|
+| Tasks total | 171 |
+| Tasks passed | 171 |
+| Tasks failed | 0 |
+| Wall time | ~0.5–1.0 s (printed by each run; varies by machine) |
+| Test suite | 774 run, 773 passed, 1 skipped (env-gated live voice round-trip) |
+
+Read this honestly: these are **offline module/file/policy tasks** run
+against Sarix's own task set. They prove the core does what it claims
+on the cases covered — they are not a score on the upstream OSWorld VM
+benchmark, and no other agent has been run head-to-head on this set
+yet (see "Compare report" below). A failed task is reported with its
+real error, never skipped or rounded up.
+
+Offline/local only: provider env keys (`NVIDIA_API_KEY`,
+`GEMINI_API_KEY`, `OPENAI_API_KEY`, `OPENROUTER_API_KEY`,
+`OLLAMA_HOST`) are cleared during every run and restored afterwards,
+so a stray key can never turn a local task into a paid model call.
+
+---
+
+## How the suite is built (Wave 3)
 
 ## Task counts (real, measured 26 Dec 2026)
 
