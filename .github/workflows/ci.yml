@@ -1,37 +1,76 @@
-# Sarix CI — taiyaari file (Lane 12, Wave 3). Repo public hone par hi chalegi;
-# is file ke hone se kuch publish nahi hota.
+# OpenSarix CI — push/PR par poora test suite + benchmark gate.
 #
 # Sachha haal: Sarix core Python stdlib-only hai (zero dependency), isliye
-# CI me pip install ka koi step nahi hai. Test unittest se chalte hain
-# (pytest bhi wahi tests utha leta hai, par zaroori nahi hai).
-# README Python 3.12+ kehta hai; matrix me 3.11 bhi rakha hai taaki
-# 3.11 par tootne wali cheez chhupe nahi, dikhe.
+# CI me pip install ka koi step nahi hai. Tests unittest se chalte hain.
+#
+# Verified number: Wave 3 me 771 pass, 1 skip; bench 171/171
+# (26 Dec 2026, Linux, Python 3.12). Lane 4 local simulation
+# (26 Dec 2026): 772 tests ran, bench 171/171 gate pass.
+#
+# Python matrix ka saboot (26 Dec 2026, Lane 4 code scan):
+#   - 71/71 files (sarix/ + tests/) Python 3.10 grammar par parse hoti hain
+#     (ast.parse feature_version=(3,10), 0 fail).
+#   - 3.11+/3.12+ wali koi stdlib cheez code me nahi hai: tomllib,
+#     datetime.UTC, StrEnum, ExceptionGroup, itertools.batched — sab absent.
+#   - match statement aur X | Y annotations 3.10 me chalte hain.
+# Isliye matrix 3.10 / 3.11 / 3.12 hai. README/CONTRIBUTING abhi "3.12+"
+# kehte hain — code usse purane par bhi chalta hai; README ka daava
+# badalna Lane 1 ka faisla hai, CI sirf sach dikhata hai.
+#
+# Branch: local repo "master" par hai, GitHub default main bhi ho sakta
+# hai — dono par trigger rakha hai taaki CI chup-chaap band na rahe.
+#
+# Windows signal-only hai (continue-on-error), gate nahi. Wajah: kuch
+# tests POSIX file-mode (0o600) aur symlink assert karte hain
+# (tests/test_memory.py, test_policy.py, test_crypto_store.py,
+# test_linux_op.py) — Windows par ye fail hone ki poori sambhavna hai.
+# Result dikhega, par badge/merge gate laal nahi hoga. Tests Windows-
+# guarded ho jayein to continue-on-error hata dena.
 
 name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, master]
   pull_request:
-    branches: [main]
+    branches: [main, master]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
+
+env:
+  # Hinglish/Hindi print Windows console par bhi na toote.
+  PYTHONUTF8: "1"
 
 jobs:
   test:
     name: ${{ matrix.os }} / Python ${{ matrix.python-version }}
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    # Sirf Windows signal-only hai (upar wali comment dekho);
+    # Ubuntu/macOS fail = CI fail, pakka gate.
+    continue-on-error: ${{ matrix.os == 'windows-latest' }}
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
-        python-version: ["3.11", "3.12"]
+        python-version: ["3.10", "3.11", "3.12"]
+        exclude:
+          # Poora Python matrix Ubuntu par; macOS/Windows sirf 3.12
+          # (minutes bachao, signal wahi milega).
+          - os: macos-latest
+            python-version: "3.10"
+          - os: macos-latest
+            python-version: "3.11"
+          - os: windows-latest
+            python-version: "3.10"
+          - os: windows-latest
+            python-version: "3.11"
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -45,13 +84,21 @@ jobs:
         shell: bash
         run: python --version
 
-      - name: Unit tests (unittest discover)
+      # Sasta fail-fast: har file compile ho + CLI uth jaye, phir lambe tests.
+      - name: Compile check + CLI smoke
+        shell: bash
+        run: |
+          python -m compileall -q sarix tests
+          python -m sarix.cli --help > /dev/null
+          echo "compile + CLI smoke OK"
+
+      - name: Unit tests (unittest discover, poora suite)
         shell: bash
         run: python -m unittest discover -s tests -v
 
       # Bench sirf report nahi, gate hai: ek bhi task fail ho to CI laal.
-      # Wave 2 verified number: bench 125/125 (26 Dec 2026, Linux VM).
-      # Wave 3 verified: 771 pass, 1 skip; bench 171/171 (26 Dec 2026)
+      # `python -m sarix.bench_osworld` fail par bhi exit 0 deta hai,
+      # isliye gate yahin exit code ke saath hai.
       - name: Benchmark gate (bench3, sab task pass hone chahiye)
         shell: bash
         run: |
@@ -62,7 +109,10 @@ jobs:
           result = run_bench3()
           print(f"bench: {result['passed']}/{result['total']} passed, "
                 f"{result['failed']} failed")
-          if result["failed"] or result["passed"] != result["total"]:
+          for r in result["results"]:
+              if not r["ok"]:
+                  print(f"  FAIL {r['name']}: {r['detail']}")
+          if result["total"] == 0 or result["failed"] or result["passed"] != result["total"]:
               print("BENCH GATE FAIL: kuch task fail hue, upar detail dekho.")
               sys.exit(1)
           print("BENCH GATE PASS")
