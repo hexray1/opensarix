@@ -1,0 +1,48 @@
+{
+  "author": "Infinex",
+  "bin": {
+    "sarix-ts": "./src/cli.ts"
+  },
+  "description": "TypeScript SDK + CLI for Sarix (OpenSarix), the open-source Sovereign Screen Operator \u2014 talks to the Sarix MCP server over stdio JSON-RPC. Zero npm dependencies.",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "exports": {
+    ".": {
+      "default": "./src/index.ts",
+      "types": "./src/index.ts"
+    }
+  },
+  "files": [
+    "src",
+    "README.md"
+  ],
+  "homepage": "https://github.com/hexray1/opensarix",
+  "keywords": [
+    "sarix",
+    "opensarix",
+    "ai-agent",
+    "screen-operator",
+    "mcp",
+    "model-context-protocol",
+    "automation",
+    "local-first",
+    "policy-engine",
+    "audit-log"
+  ],
+  "license": "Apache-2.0",
+  "main": "./src/index.ts",
+  "name": "opensarix",
+  "repository": {
+    "directory": "packages/typescript",
+    "type": "git",
+    "url": "https://github.com/hexray1/opensarix.git"
+  },
+  "scripts": {
+    "cli": "node src/cli.ts",
+    "test": "node --test \"test/*.test.ts\""
+  },
+  "type": "module",
+  "types": "./src/index.ts",
+  "version": "0.1.0"
+}
