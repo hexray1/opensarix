@@ -1,0 +1,18 @@
+# Issue chooser configuration for OpenSarix.
+# Blank issues are disabled so reports arrive with the information needed
+# to reproduce and fix them. Security reports and questions are routed to
+# the documents that handle them properly.
+blank_issues_enabled: false
+contact_links:
+  - name: Security vulnerability (private — do not open a public issue)
+    url: https://github.com/hexray1/opensarix/blob/main/SECURITY.md
+    about: Policy-tier bypass, sandbox escape, secret disclosure, audit tampering, or kill-switch failure. Follow SECURITY.md.
+  - name: Questions and support
+    url: https://github.com/hexray1/opensarix/blob/main/SUPPORT.md
+    about: How to get help, what information to include, and what response to expect.
+  - name: Contributing guide
+    url: https://github.com/hexray1/opensarix/blob/main/CONTRIBUTING.md
+    about: Ground rules, DCO sign-off, running tests, and adding a skill.
+  - name: Code of conduct
+    url: https://github.com/hexray1/opensarix/blob/main/CODE_OF_CONDUCT.md
+    about: Community standards and how to report unacceptable behaviour.
