@@ -1,0 +1,74 @@
+# Dependabot configuration for OpenSarix.
+#
+# Reality check: the Sarix Python core is standard-library only (zero
+# runtime dependencies), so there is almost nothing to update. What does
+# exist is watched here:
+#   - GitHub Actions used by CI
+#   - Python build backend (setuptools/wheel in pyproject.toml)
+#   - Tauri desktop shell: npm devDependency + Cargo crates
+# Security updates are raised by Dependabot regardless of this schedule;
+# the weekly schedule below is for routine version updates.
+
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "09:00"
+      timezone: "Asia/Kolkata"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "ci"
+    groups:
+      actions:
+        patterns:
+          - "*"
+
+  - package-ecosystem: "pip"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "09:00"
+      timezone: "Asia/Kolkata"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "build"
+    groups:
+      python-build:
+        patterns:
+          - "*"
+
+  - package-ecosystem: "npm"
+    directory: "/desktop"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "09:00"
+      timezone: "Asia/Kolkata"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "build"
+      include: "scope"
+    groups:
+      desktop-npm:
+        patterns:
+          - "*"
+
+  - package-ecosystem: "cargo"
+    directory: "/desktop/src-tauri"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "09:00"
+      timezone: "Asia/Kolkata"
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "build"
+      include: "scope"
+    groups:
+      desktop-cargo:
+        patterns:
+          - "*"
