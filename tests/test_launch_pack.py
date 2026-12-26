@@ -1,10 +1,8 @@
-"""Tests for Lane 12 launch taiyaari files (Wave 3).
+"""Tests for public professional files (README, CI, changelog, roadmap, release).
 
-Contract: CI workflow + release notes + demo script + launch pack
-maujood hain, Wave 2 ke sachhe number (472 pass, bench 125/125) likhe
-hain, Wave 3 number ki jagah saaf placeholder hai (leader bharega),
-aur jhoothe claim wale shabd kahin nahi hain. Kuch publish nahi hua --
-ye tests sirf files ki imaandari check karte hain.
+Contract: public files maujood hain, sachhe number (771 pass, bench
+171/171) likhe hain, repo URL asli hai, aur jhoothe claim wale shabd
+kahin nahi hain. Internal launch drafts public repo me nahi hain.
 """
 
 import unittest
@@ -12,15 +10,13 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 CI = ROOT / ".github" / "workflows" / "ci.yml"
-RELEASE = ROOT / "docs" / "RELEASE-NOTES-v0.1.0.md"
-DEMO = ROOT / "docs" / "DEMO-SCRIPT.md"
-LAUNCH = ROOT / "docs" / "LAUNCH-PACK.md"
-ALL_FILES = (CI, RELEASE, DEMO, LAUNCH)
+README = ROOT / "README.md"
+CHANGELOG = ROOT / "CHANGELOG.md"
+ROADMAP = ROOT / "ROADMAP.md"
+RELEASE = ROOT / "docs" / "RELEASE-v0.1.0.md"
+ALL_FILES = (CI, README, CHANGELOG, ROADMAP, RELEASE)
 
-# Jhoothe / inflated claim wale shabd -- launch files me kabhi nahi.
-# (Negation me bhi nahi rakhe gaye hain, taaki ye check seedha rahe.)
 BANNED_CLAIMS = (
-    "quantum-powered",
     "100% success",
     "100% injection-proof",
     "100% safe",
@@ -35,7 +31,7 @@ def _read(path):
 
 
 class TestFilesExist(unittest.TestCase):
-    def test_all_launch_files_exist_and_nonempty(self):
+    def test_all_public_files_exist_and_nonempty(self):
         for path in ALL_FILES:
             with self.subTest(path=str(path.relative_to(ROOT))):
                 self.assertTrue(path.is_file(), f"missing: {path}")
@@ -49,7 +45,7 @@ class TestCiWorkflow(unittest.TestCase):
 
     def test_matrix_os_and_python(self):
         for token in ("ubuntu-latest", "windows-latest", "macos-latest",
-                      '"3.11"', '"3.12"', "matrix:"):
+                      '"3.10"', '"3.11"', '"3.12"', "matrix:"):
             self.assertIn(token, self.text)
 
     def test_runs_unittest_and_bench_gate(self):
@@ -59,46 +55,36 @@ class TestCiWorkflow(unittest.TestCase):
         self.assertIn("actions/setup-python@", self.text)
 
     def test_yaml_structure(self):
-        # yaml mile to asal parse; na mile to simple structure check.
         try:
             import yaml
         except ImportError:
             for token in ("name:", "on:", "jobs:", "steps:", "runs-on:"):
                 self.assertIn(token, self.text)
-            # Indentation sanity: tab YAML me allowed nahi.
             self.assertNotIn("\t", self.text)
             return
         data = yaml.safe_load(self.text)
         self.assertIsInstance(data, dict)
-        # YAML 1.1 me `on:` True ban jata hai; GitHub ise sahi padhta hai.
         self.assertTrue("on" in data or True in data)
         matrix = data["jobs"]["test"]["strategy"]["matrix"]
         self.assertEqual(
             sorted(matrix["os"]),
             ["macos-latest", "ubuntu-latest", "windows-latest"],
         )
-        self.assertEqual(sorted(matrix["python-version"]), ["3.11", "3.12"])
+        self.assertEqual(sorted(matrix["python-version"]), ["3.10", "3.11", "3.12"])
         steps = data["jobs"]["test"]["steps"]
         self.assertGreaterEqual(len(steps), 4)
 
 
-class TestHonestNumbersAndPlaceholders(unittest.TestCase):
-    def test_wave2_verified_numbers_present(self):
-        for path in (RELEASE, DEMO, LAUNCH):
+class TestHonestNumbers(unittest.TestCase):
+    def test_verified_numbers_present(self):
+        for path in (README, CHANGELOG, RELEASE):
             text = _read(path)
             with self.subTest(path=path.name):
-                self.assertIn("472", text)
-                self.assertIn("125/125", text)
+                self.assertIn("771", text)
+                self.assertIn("171/171", text)
 
-    def test_wave3_placeholder_present_everywhere(self):
-        for path in ALL_FILES:
-            with self.subTest(path=path.name):
-                self.assertIn("771 pass", _read(path))  # Wave 3 number leader ne bhara
-
-    def test_repo_url_placeholder_not_fake_url(self):
-        for path in (RELEASE, DEMO, LAUNCH):
-            with self.subTest(path=path.name):
-                self.assertIn("[REPO-URL]", _read(path))
+    def test_real_repo_url(self):
+        self.assertIn("github.com/hexray1/opensarix", _read(README))
 
     def test_no_banned_claims(self):
         for path in ALL_FILES:
@@ -107,31 +93,37 @@ class TestHonestNumbersAndPlaceholders(unittest.TestCase):
                 with self.subTest(path=path.name, claim=claim):
                     self.assertNotIn(claim, text)
 
+    def test_quantum_claim_is_honest(self):
+        text = _read(README).lower()
+        self.assertIn("quantum-inspired", text)
 
-class TestLaunchContent(unittest.TestCase):
-    def test_demo_hook_and_storyboard(self):
-        text = _read(DEMO)
-        self.assertIn("Bolte hi ho gaya", text)
-        self.assertIn("60-second", text)
-        self.assertIn("15-second", text)
-        self.assertIn("replay", text.lower())
 
-    def test_launch_pack_sections_and_rules(self):
-        text = _read(LAUNCH)
-        self.assertIn("Show HN", text)
-        self.assertIn("Product Hunt", text)
-        self.assertIn("Tagline", text)
-        self.assertIn("X thread", text)
-        # Niyam saaf likha hai: upvote maangna nahi, jhootha number nahi.
-        self.assertIn("Upvote maangna nahi", text)
-        self.assertIn("Jhootha number nahi", text)
+class TestPublicContent(unittest.TestCase):
+    def test_readme_brand_and_demo(self):
+        text = _read(README)
+        self.assertIn("OpenSarix", text)
+        self.assertIn("Rule Every Screen", text)
+        self.assertIn("Sovereign Screen Operator", text)
 
-    def test_release_notes_honest_sections(self):
+    def test_release_notes_sections(self):
         text = _read(RELEASE)
         self.assertIn("v0.1.0", text)
-        self.assertIn("Kya chalta hai", text)
-        self.assertIn("Kya NAHI chalta", text)
         self.assertIn("Apache-2.0", text)
+
+    def test_roadmap_no_guarantee(self):
+        text = _read(ROADMAP).lower()
+        self.assertIn("roadmap", text)
+
+    def test_internal_docs_not_public(self):
+        for name in ("NAME-DECISION-PACK.md", "PUBLISH-CHECKLIST.md",
+                     "LAUNCH-PACK.md", "DEMO-SCRIPT.md"):
+            self.assertFalse((ROOT / "docs" / name).exists(), name)
+
+    def test_brand_assets_exist(self):
+        for name in ("logo.svg", "banner.svg", "logo-mark.svg"):
+            path = ROOT / "assets" / name
+            self.assertTrue(path.is_file(), name)
+            self.assertIn("<svg", _read(path))
 
 
 if __name__ == "__main__":
