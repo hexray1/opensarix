@@ -1,0 +1,30 @@
+# FUNDING.yml — TAIYAAR FILE, ABHI ACTIVE NAHI HAI.
+#
+# Sachha haal: OpenSarix ke liye GitHub Sponsors account abhi confirm /
+# setup nahi hai, isliye koi handle yahan nahi dala gaya hai — galat ya
+# andaze wala handle kabhi mat dalo, paisa kisi aur ko ja sakta hai.
+#
+# Yeh file docs/ me isliye rakhi hai kyunki bina kisi valid handle ke
+# .github/FUNDING.yml GitHub par invalid funding configuration ka error
+# dikhata hai aur Sponsor button bhi nahi banta. Khali/comment-only file
+# ko .github/ me rakhna professional repo ke liye galat hoga.
+#
+# Jab Sponsors account sach me setup ho jaye:
+#   1. Neeche `github:` ke aage asal Sponsors username likho
+#      (sirf username, pura URL nahi). Ek se zyada ho to list banao:
+#        github: [username1, username2]
+#   2. Is file ko copy karke .github/FUNDING.yml banao.
+#   3. GitHub par repo ke "Sponsor" button se verify karo ki sahi
+#      account khul raha hai, tabhi commit/push karo.
+#
+# Dusre platforms tabhi jodo jab woh account sach me maujood ho:
+#   patreon: <username>
+#   open_collective: <slug>
+#   ko_fi: <username>
+#   custom: ["https://example.com/donate"]
+#
+# Reference: https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/displaying-a-sponsor-button-in-your-repository
+
+# TODO: Sponsors setup ke baad asal username yahan likho, phir file ko
+# .github/FUNDING.yml me copy karo.
+# github: <sponsors-username>
