@@ -1,0 +1,64 @@
+# OpenSarix — packaging configuration (PEP 621).
+# Product name: Sarix. Open-source brand / distribution name: OpenSarix.
+# Zero runtime dependencies: Python 3.12+ standard library only.
+
+[build-system]
+requires = ["setuptools>=61", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "opensarix"
+version = "0.1.0"
+description = "Sarix — open-source Sovereign Screen Operator: local-first, approval-gated AI operator with a hard safety policy, sandboxed execution, and a tamper-evident audit log."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "Apache-2.0" }
+authors = [
+    { name = "Infinex" },
+]
+keywords = [
+    "ai-agent",
+    "screen-operator",
+    "computer-use",
+    "automation",
+    "local-first",
+    "approval-gated",
+    "policy-engine",
+    "audit-log",
+    "mcp",
+    "hinglish",
+    "open-source",
+]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Intended Audience :: End Users/Desktop",
+    "License :: OSI Approved :: Apache Software License",
+    "Natural Language :: English",
+    "Natural Language :: Hindi",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3 :: Only",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+    "Topic :: Utilities",
+]
+# Standard library only — deliberately empty. No dependency is added
+# without a matching import in the sarix package.
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/hexray1/opensarix"
+Repository = "https://github.com/hexray1/opensarix"
+Issues = "https://github.com/hexray1/opensarix/issues"
+
+[project.scripts]
+sarix = "sarix.cli:main"
+
+# Only the sarix package ships in the wheel. tests/, skills/, ui/, docs/
+# and scripts/ travel in the source distribution via MANIFEST.in;
+# desktop/ (Tauri shell) and sandbox/ (runtime state) ship in neither.
+[tool.setuptools.packages.find]
+include = ["sarix*"]
