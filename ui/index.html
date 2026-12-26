@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sarix — Surfaces</title>
+<style>
+  :root{
+    --bg:#050505; --panel:#0d0d0d; --line:#262626;
+    --text:#f4f4f0; --muted:#9a9a92; --lime:#BFFF3C; --red:#ff3b30; --amber:#ffb340;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--text)}
+  body{font-family:ui-sans-system,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+       min-height:100vh;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:880px;margin:0 auto;padding:48px 24px 64px}
+  header{display:flex;align-items:baseline;justify-content:space-between;gap:16px;flex-wrap:wrap}
+  .brand{font-size:15px;letter-spacing:.34em;text-transform:uppercase;color:var(--lime);font-weight:700}
+  .status{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
+  .status b{color:var(--lime);font-weight:600}
+  nav{display:flex;gap:18px;flex-wrap:wrap;margin-top:14px}
+  nav a{color:var(--muted);font-size:13px;letter-spacing:.14em;text-transform:uppercase;
+        text-decoration:none;border-bottom:1px solid transparent;padding-bottom:2px}
+  nav a:hover,nav a[aria-current]{color:var(--lime);border-color:var(--lime)}
+  h1{font-size:clamp(38px,7vw,64px);line-height:1.02;font-weight:650;
+     letter-spacing:-.03em;margin:36px 0 14px}
+  h1 .lime{color:var(--lime)}
+  .sub{color:var(--muted);font-size:17px;line-height:1.55;max-width:600px;margin:0 0 36px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+  .card{display:block;background:var(--panel);border:1px solid var(--line);border-radius:16px;
+        padding:20px;text-decoration:none;color:var(--text);
+        transition:border-color .15s ease,transform .15s ease}
+  .card:hover{border-color:var(--lime);transform:translateY(-2px)}
+  .card h2{margin:0 0 8px;font-size:19px;font-weight:650}
+  .card p{margin:0 0 14px;color:var(--muted);font-size:14px;line-height:1.6}
+  .tags{display:flex;gap:8px;flex-wrap:wrap}
+  .tag{font-size:12px;font-weight:700;letter-spacing:.06em;border:1px solid var(--line);
+       border-radius:999px;padding:4px 11px;color:var(--muted)}
+  .tag.kill{color:var(--red);border-color:#4a1712}
+  .tag.approval{color:var(--amber);border-color:#4a380f}
+  .tag.replay{color:var(--lime);border-color:#33450f}
+  .run{margin-top:36px;border-top:1px solid var(--line);padding-top:22px}
+  .run h2{font-size:12px;letter-spacing:.3em;text-transform:uppercase;color:var(--muted);
+          font-weight:650;margin:0 0 12px}
+  .run p{color:var(--muted);font-size:15px;line-height:1.65;margin:0 0 10px}
+  code{color:var(--lime);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+       font-size:14px;overflow-wrap:anywhere}
+  footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--line);
+         color:var(--muted);font-size:13px;line-height:1.6}
+  footer b{color:var(--text);font-weight:600}
+  @media (prefers-reduced-motion:reduce){.card{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">Sarix</div>
+    <div class="status" id="modeStatus">Server · <b>checking…</b></div>
+  </header>
+  <nav aria-label="Sarix surfaces">
+    <a href="index.html" aria-current="page">All surfaces</a>
+    <a href="overlay.html">Overlay</a>
+    <a href="ghost-cursor.html">Ghost cursor</a>
+    <a href="companion.html">Companion</a>
+  </nav>
+
+  <h1>Rule Every <span class="lime">Screen</span></h1>
+  <p class="sub">Teen surface, ek niyam: Sarix jo karega pehle dikhega,
+     bhejna / delete / pay par tumhari haan lagegi, aur kill switch
+     hamesha ek click (ya <code>Esc</code>) door hai.</p>
+
+  <div class="grid">
+    <a class="card" href="overlay.html">
+      <h2>Overlay</h2>
+      <p>Task bolo, step-by-step replay dekho. Server live ho to asli core
+         chalta hai; na ho to sach ke saath demo replay.</p>
+      <div class="tags">
+        <span class="tag replay">Replay</span>
+        <span class="tag approval">Approval</span>
+        <span class="tag kill">Kill switch</span>
+      </div>
+    </a>
+    <a class="card" href="ghost-cursor.html">
+      <h2>Ghost cursor</h2>
+      <p>Click kahan hoga, pehle dikhta hai — cursor mock screen par chalta
+         hai, target par ring, risky step par approval card. Apna replay
+         JSON bhi chala sakte ho.</p>
+      <div class="tags">
+        <span class="tag replay">Replay</span>
+        <span class="tag approval">Approval</span>
+        <span class="tag kill">Kill switch</span>
+      </div>
+    </a>
+    <a class="card" href="companion.html">
+      <h2>Companion</h2>
+      <p>Phone se approval, kill switch aur voice/text command. Token gate
+         ke peeche hai — bina companion server ke ye page connect nahi hoga,
+         aur wahi sach dikhayega.</p>
+      <div class="tags">
+        <span class="tag approval">Approval</span>
+        <span class="tag kill">Kill switch</span>
+      </div>
+    </a>
+  </div>
+
+  <section class="run">
+    <h2>Kaise chalao</h2>
+    <p>Asli overlay server: <code>python3 -m sarix.ui_server</code>
+       → <code>http://127.0.0.1:8765/</code> (overlay seedha khulta hai).</p>
+    <p>Phone companion: companion server alag port par chalta hai aur
+       token maangta hai — detail <code>docs/ANDROID-COMPANION.md</code> me hai.</p>
+    <p>Sirf pages dekhne hon to is folder se koi bhi static server:
+       <code>python3 -m http.server --directory ui</code> — tab overlay
+       demo mode me chalega, kyunki <code>/api/*</code> wahan nahi hota.</p>
+  </section>
+
+  <footer>
+    <b>Sarix</b> · Har page self-contained hai — koi external CDN nahi,
+    isliye server ek akeli HTML file bhej kar bhi poora UI de deta hai.
+  </footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var modeEl = document.getElementById("modeStatus");
+  if(location.protocol === "file:"){
+    modeEl.innerHTML = "Server · <b>demo (file khuli hai)</b>";
+    return;
+  }
+  /* Overlay server ke saath khule hon to /api/health jawab dega;
+     static server par 404 aayega — dono haalat sach me dikhao. */
+  fetch("/api/health").then(function(r){ return r.json(); }).then(function(data){
+    modeEl.innerHTML = (data && data.ok)
+      ? "Server · <b>live</b>"
+      : "Server · <b>demo (static server)</b>";
+  }).catch(function(){
+    modeEl.innerHTML = "Server · <b>demo (static server)</b>";
+  });
+})();
+</script>
+</body>
+</html>
